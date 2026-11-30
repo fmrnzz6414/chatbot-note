@@ -6,7 +6,7 @@
 
 ## ▶ 使ってみる
 
-https://YOUR-NAME.github.io/chatbot-note/
+https://fmrnzz6414.github.io/chatbot-note/
 
 ## できること
 
@@ -71,4 +71,4 @@ Microsoft・Copilot・Gemini・NotebookLM・ChatGPT・Claude は各社の商標�
 
 ## 作者
 
-YOUR-NAME
+fmrnzz6414
