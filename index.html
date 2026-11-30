@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- セキュリティ設定：外部との通信・外部ファイルの読み込みをすべて禁止しています（AIにも直接は送りません） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>チャットボット育成ノート</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--text:#1d2330;--muted:#667085;--line:#e3e6eb;--head:#f0f2f5;
+  --accent:#2f6fed;--accent-soft:#e8effd;--danger:#d92d20;--danger-soft:#fdecea;--warn:#9a5b00;--warn-bg:#fff6e5;--good:#15803d;--good-soft:#e7f6ec;--radius:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa4b2;--line:#2b323c;--head:#222833;
+  --accent:#6b9bff;--accent-soft:#1e2a44;--danger:#ff6b5e;--danger-soft:#3a1d1a;--warn:#ffcf7a;--warn-bg:#3a2c10;--good:#4ade80;--good-soft:#16301f}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.wrap{max-width:1320px;margin:0 auto;padding:10px 16px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:18px;margin:0;font-weight:700;background:none;border:none;color:var(--text);cursor:pointer;padding:0}
+.secure{font-size:12px;color:var(--muted)}
+.hright{margin-left:auto;display:flex;gap:6px}
+main{padding-bottom:40px;min-height:70vh}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:15px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.muted{color:var(--muted)}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.okbox{background:var(--good-soft);color:var(--good);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.note{font-size:13px;color:var(--muted);background:var(--head);border-radius:8px;padding:8px 10px;margin:8px 0}
+button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.big{padding:11px 18px;font-size:16px;font-weight:600}
+.btn.small{padding:3px 9px;font-size:13px}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.ghost:hover{color:var(--text);background:var(--bg)}
+.btn.danger{color:var(--danger)}
+.btn.dangerfill{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+textarea{width:100%;resize:vertical}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Yu Gothic UI",monospace;font-size:13px;line-height:1.6}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field>span{font-size:12px;color:var(--muted);font-weight:600}
+.checks{display:flex;flex-direction:column;gap:4px}
+.checks label{display:flex;gap:8px;align-items:flex-start}
+.checks input{margin-top:5px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:14px;text-align:left}
+.pill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill small{display:block;font-size:11.5px;opacity:.8}
+.badge{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--head);color:var(--muted);font-weight:500;white-space:nowrap}
+.badge.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.badge.bad{background:var(--danger-soft);color:var(--danger);font-weight:600}
+.badge.good{background:var(--good-soft);color:var(--good);font-weight:600}
+.badge.warnb{background:var(--warn-bg);color:var(--warn);font-weight:600}
+/* ホーム */
+.hero h2{font-size:20px}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.flow div{background:var(--head);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.flow b{display:block;font-size:14.5px;margin-bottom:2px}
+@media (max-width:700px){ .flow{grid-template-columns:1fr} }
+.bots{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.botcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer;text-align:left;color:var(--text);display:flex;flex-direction:column;gap:6px}
+.botcard:hover{border-color:var(--accent)}
+.botcard .nm{font-weight:700;font-size:15.5px;overflow-wrap:anywhere}
+.routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.route{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer;text-align:left;color:var(--text);display:flex;flex-direction:column;gap:6px}
+.route:hover{border-color:var(--accent)}
+.route .ic{font-size:26px}
+.route b{font-size:15.5px}
+.route p{margin:0;font-size:13.5px;color:var(--muted)}
+.route.locked{cursor:default;opacity:.85;border-style:dashed}
+.route.locked:hover{border-color:var(--line)}
+/* ウィザード */
+.chat{display:flex;flex-direction:column;gap:10px;max-width:820px;margin:12px auto}
+.msg{max-width:88%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{background:var(--card);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+.msg.me{background:var(--accent);color:#fff;align-self:flex-end;border-top-right-radius:4px}
+.msgwrap{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.composer{background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:14px;max-width:820px;margin:4px auto 0}
+.progress{height:6px;background:var(--head);border-radius:99px;overflow:hidden;max-width:820px;margin:8px auto}
+.progress i{display:block;height:100%;background:var(--accent)}
+/* ボット詳細 */
+.bothead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.bothead h2{margin:0;font-size:19px;overflow-wrap:anywhere}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;margin-top:10px}
+.tab{border:none;background:none;color:var(--muted);padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,0.82fr);gap:16px;align-items:start}
+.outcol{position:sticky;top:62px;max-height:calc(100vh - 72px);overflow:auto}
+@media (max-width:1000px){ .detail{grid-template-columns:1fr} .outcol{position:static;max-height:none} }
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:10px 0}
+details.sec>summary{cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:8px;list-style:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.sec[open]>summary::before{transform:rotate(90deg)}
+details.sec>summary .hint{margin:0 0 0 auto;font-size:12px}
+details.sec .body{padding:0 16px 14px}
+.items{display:flex;flex-direction:column;gap:5px}
+.item{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.item .tx{flex:1;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;padding-top:2px}
+.item.new{border-color:var(--good)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{border:1px dashed var(--line);background:none;color:var(--muted);padding:3px 10px;border-radius:999px;cursor:pointer;font-size:13px}
+.quick button:hover{border-color:var(--accent);color:var(--accent)}
+.subtabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.prop{display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.prop .op{flex:none}
+.prop .tx{flex:1;overflow-wrap:anywhere;font-size:14px}
+.field-out{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.field-out .fh{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.field-out .fh b{font-size:14px}
+.field-out input{width:100%}
+.diff{font-size:13px;margin:6px 0 0;padding-left:0;list-style:none}
+.diff li{padding:2px 6px;border-radius:4px;margin:2px 0;overflow-wrap:anywhere}
+.diff .add{background:var(--good-soft);color:var(--good)}
+.diff .del{background:var(--danger-soft);color:var(--danger);text-decoration:line-through}
+.steps-list{counter-reset:st;list-style:none;padding:0;margin:0}
+.steps-list>li{position:relative;padding-left:34px;margin:0 0 14px}
+.steps-list>li::before{counter-increment:st;content:counter(st);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);font-size:14px}
+body.dragging .drop{border-color:var(--accent);background:var(--accent-soft)}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+table.t th{color:var(--muted);font-weight:600;font-size:12.5px}
+.qlist{list-style:none;padding:0;margin:8px 0}
+.qlist li{padding:3px 0;font-size:13.5px}
+.mark{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;width:34px;height:30px;cursor:pointer}
+.mark[aria-pressed="true"].o{background:var(--good);border-color:var(--good);color:#fff}
+.mark[aria-pressed="true"].x{background:var(--danger);border-color:var(--danger);color:#fff}
+.hist{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.hist .v{flex:none;width:58px;font-weight:700}
+.hist .tx{flex:1;font-size:13.5px}
+/* ダイアログ */
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:16px}
+footer a{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><button class="logo" id="logo" type="button">🤖 チャットボット育成ノート</button><span class="secure">🔒 外部通信なし・AIに直接は送りません</span><div class="hright"><button class="btn small" id="btn-settings" type="button">⚙ 設定</button></div></div></header>
+<main class="wrap" id="app"></main>
+<footer id="foot"></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
+<script>
+(() => {
+'use strict';
+const PROMO = { url: '', label: '高機能版はこちら' };
+const VERSION = '1.0.0';
+const KEY='chatbot-note:v1';
+const KEY_W='chatbot-note:wizard';
+const KIT='ai-prompt-kit:';   // 資料づくり指示メーカー・スライド指示メーカーと共通の伏せ字設定
+
+/* ===== 共通部品 ===== */
+function h(tag, attrs, ...kids){
+  const el=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(v==null || v===false) continue;
+    if(k==='class') el.className=v; else if(k==='style') el.style.cssText=v;
+    else if(k==='value') el.value=v; else if(k==='checked') el.checked=!!v;
+    else if(k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v===true?'':v);
+  }
+  for(const k of kids.flat(Infinity)){ if(k==null || k===false) continue; el.append(k instanceof Node ? k : document.createTextNode(String(k))); }
+  return el;
+}
+let toastTimer;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
+function downloadBlob(name, blob){ const a=h('a',{href:URL.createObjectURL(blob), download:name}); document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500); }
+function download(name, text, type){ downloadBlob(name, new Blob([text],{type})); }
+async function copyText(text, msg){
+  try{ await navigator.clipboard.writeText(text); toast(msg||'コピーしました'); return true; }catch(e){}
+  const ta=h('textarea',{style:'position:fixed;left:-9999px'}); ta.value=text; document.body.append(ta); ta.select();
+  let ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+  ta.remove(); toast(ok?(msg||'コピーしました'):'コピーできませんでした。手動で選択してコピーしてください'); return ok;
+}
+function lsGet(k, def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ toast('保存できませんでした（ブラウザの保存容量がいっぱいの可能性があります）'); return false; } }
+function ssGet(k, def){ try{ const v=sessionStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function ssSet(k, v){ try{ sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clen=s=>[...String(s||'')].length;
+const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.trim().replace(/^(?:[-・*•●]\s*|\d{1,2}[.)．）]\s+)/,'').trim()).filter(Boolean);
+const dedupe=a=>[...new Set(a.filter(Boolean))];
+const today=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function fmtDate(ts){ const d=new Date(ts), n=new Date(); const p=x=>String(x).padStart(2,'0'); return (d.getFullYear()!==n.getFullYear()?d.getFullYear()+'/':'')+`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function pills(options, value, onChange, multi){
+  const wrap=h('div',{class:'pills'});
+  const sel = multi ? new Set(value||[]) : null;
+  for(const [k,l,sub] of options){
+    const b=h('button',{type:'button', class:'pill', 'aria-pressed':String(multi ? sel.has(k) : value===k), onclick:()=>{
+      if(multi){ sel.has(k)?sel.delete(k):sel.add(k); b.setAttribute('aria-pressed',String(sel.has(k))); onChange([...sel]); }
+      else { wrap.querySelectorAll('.pill').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); onChange(k); }
+    }}, l, sub?h('small',{},sub):null);
+    wrap.append(b);
+  }
+  return wrap;
+}
+// ページ内のダイアログ（confirm/alertは使わない）
+function modal(build, onDismiss){
+  const root=document.getElementById('modal-root');
+  let done=false;
+  const close=()=>{ if(done) return; done=true; back.remove(); document.removeEventListener('keydown',onKey); };
+  const onKey=e=>{ if(e.key==='Escape'){ close(); onDismiss&&onDismiss(); } };
+  const box=h('div',{class:'modal', role:'dialog', 'aria-modal':'true'});
+  const back=h('div',{class:'modal-back', onclick:e=>{ if(e.target===back){ close(); onDismiss&&onDismiss(); } }}, box);
+  box.append(...[build(close)].flat());
+  root.append(back); document.addEventListener('keydown',onKey);
+  const f=box.querySelector('input,textarea,button.primary,button'); if(f) setTimeout(()=>f.focus(),30);
+  return close;
+}
+function ask(msg, opt={}){
+  return new Promise(res=>{
+    modal(close=>[
+      opt.title?h('h2',{},opt.title):null,
+      h('p',{style:'white-space:pre-wrap;margin:0 0 16px'}, msg),
+      h('div',{class:'row', style:'justify-content:flex-end'},
+        opt.noCancel?null:h('button',{class:'btn', onclick:()=>{ close(); res(false); }}, opt.cancel||'キャンセル'),
+        h('button',{class:'btn '+(opt.danger?'dangerfill':'primary'), onclick:()=>{ close(); res(true); }}, opt.ok||'OK'))
+    ], ()=>res(false));
+  });
+}
+function askText(title, value, opt={}){
+  return new Promise(res=>{
+    const inp=opt.area ? h('textarea',{rows:String(opt.rows||4), value:value||'', maxlength:opt.max?String(opt.max):null}) : h('input',{type:'text', value:value||'', maxlength:opt.max?String(opt.max):null, style:'width:100%'});
+    modal(close=>[
+      h('h2',{},title), opt.hint?h('p',{class:'hint'},opt.hint):null, inp,
+      h('div',{class:'row', style:'justify-content:flex-end;margin-top:14px'},
+        h('button',{class:'btn', onclick:()=>{ close(); res(null); }},'キャンセル'),
+        h('button',{class:'btn primary', onclick:()=>{ close(); res(inp.value); }}, opt.ok||'保存'))
+    ], ()=>res(null));
+  });
+}
+function setupDrop(onFiles){
+  let depth=0; const has=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+  document.addEventListener('dragenter',e=>{ if(!has(e)) return; e.preventDefault(); depth++; document.body.classList.add('dragging'); });
+  document.addEventListener('dragover',e=>{ if(has(e)) e.preventDefault(); });
+  document.addEventListener('dragleave',()=>{ depth=Math.max(0,depth-1); if(!depth) document.body.classList.remove('dragging'); });
+  document.addEventListener('drop',e=>{ if(!has(e)) return; e.preventDefault(); depth=0; document.body.classList.remove('dragging'); const fs=[...e.dataTransfer.files]; if(fs.length) onFiles(fs); });
+}
+
+/* ===== 伏せ字（AIに渡す前に置き換え、回答を受け取ったら元に戻す） ===== */
+const NAME_RUN='[\\p{Script=Han}\\p{Script=Katakana}A-Za-z0-9ー&＆]{1,20}';
+const MASK_RULES={
+  company:{label:'会社名（株式会社○○、○○(株) など）', prefix:'会社', re:()=>new RegExp(`(?:株式会社|有限会社|合同会社|（株）|\\(株\\))[ 　]?${NAME_RUN}|${NAME_RUN}[ 　]?(?:株式会社|有限会社|合同会社|（株）|\\(株\\))`,'gu')},
+  email:{label:'メールアドレス', prefix:'メール', re:()=>/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g},
+  phone:{label:'電話番号', prefix:'電話', re:()=>/0\d{1,4}[-ー－]\d{1,4}[-ー－]\d{3,4}/g},
+  money:{label:'金額（¥1,000、300万円 など）', prefix:'金額', re:()=>/[¥￥]\s?[\d,，]+(?:\.\d+)?(?:[万億千]円?)?|[\d,，]+(?:\.\d+)?\s?[万億千]?円/g}
+};
+const MASK_DEF={on:true, words:'', auto:{company:true, email:true, phone:true, money:false}};
+const MS=Object.assign({}, MASK_DEF, lsGet(KIT+'mask',{}), {auto:Object.assign({}, MASK_DEF.auto, (lsGet(KIT+'mask',{})||{}).auto||{})});
+function parseWords(words){
+  return String(words||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{ const m=l.split(/\s*[=＝→]\s*/); return {from:m[0], to:(m[1]||'').replace(/[【】]/g,'')}; }).filter(w=>w.from).sort((a,b)=>b.from.length-a.from.length);
+}
+function applyMask(text, ms){
+  const map=[]; if(!ms.on || !text) return {text, map};
+  let out=text, n=0;
+  for(const w of parseWords(ms.words)){
+    if(!out.includes(w.from)) continue;
+    const ph=`【${w.to||'伏せ字'+(++n)}】`; map.push([w.from, ph]); out=out.split(w.from).join(ph);
+  }
+  for(const [k,r] of Object.entries(MASK_RULES)){
+    if(!ms.auto[k]) continue;
+    const seen=new Map(); let i=0;
+    out=out.replace(r.re(), m=>{
+      let trail=''; const tm=k==='company' && m.match(/(様|殿|御中|さん)$/); if(tm){ trail=tm[0]; m=m.slice(0,-trail.length); }
+      if(!seen.has(m)){ const ph=`【${r.prefix}${i<26?String.fromCharCode(65+i):i+1}】`; i++; seen.set(m,ph); map.push([m,ph]); }
+      return seen.get(m)+trail;
+    });
+  }
+  return {text:out, map};
+}
+function unmask(text, map){ let out=String(text||''); for(const [orig,ph] of map||[]) out=out.split(ph).join(orig); return out; }
+function maskPanel(){
+  const save=()=>lsSet(KIT+'mask', MS);
+  return h('div',{},
+    h('label',{class:'row', style:'margin-bottom:8px'}, h('input',{type:'checkbox', checked:MS.on, onchange:e=>{ MS.on=e.target.checked; save(); }}), h('b',{},'AIに渡す指示文を伏せ字にする')),
+    h('label',{class:'field'}, h('span',{},'伏せたい言葉（1行に1つ。「山田商事=顧客A」のように置き換え後の名前も指定できます）'),
+      h('textarea',{rows:'4', value:MS.words, placeholder:'山田商事=顧客A\n田中部長=先方の部長', oninput:debounce(e=>{ MS.words=e.target.value; save(); },300)})),
+    h('div',{class:'checks'}, ...Object.entries(MASK_RULES).map(([k,r])=>h('label',{}, h('input',{type:'checkbox', checked:MS.auto[k], onchange:e=>{ MS.auto[k]=e.target.checked; save(); }}), `${r.label}を自動で伏せる`))),
+    h('p',{class:'note'},'伏せ字は「AIに仕上げてもらう」「会話から直す」「点検してもらう」の指示文にかかります。AIの回答を貼り戻すと、自動で元の言葉に戻して取り込みます。CopilotやGemに貼る設定文そのものは伏せ字にしません。この設定は「資料づくり指示メーカー」「スライド指示メーカー」と共通です。'));
+}
+
+/* ===== ボットの設定の項目 ===== */
+const SECS=[
+  {k:'role', n:'役割と目的', hint:'このボットは何者で、何のためにあるか', ph:'例：経費精算の質問に答える窓口です'},
+  {k:'users', n:'使う人', hint:'誰が、どんな場面で使うか', ph:'例：営業部のメンバーが外出先から使います'},
+  {k:'know', n:'知っておくこと', hint:'覚えておいてほしい事実・情報', ph:'例：経費精算の締め日は毎月20日です'},
+  {k:'answer', n:'答え方', hint:'回答の形・順番・長さ', ph:'例：最初に結論を1〜2文で答える'},
+  {k:'tone', n:'口調', hint:'話し方', ph:'例：ていねいな「です・ます」で話す'},
+  {k:'rules', n:'必ず守ること', hint:'毎回守ってほしい決まり', ph:'例：質問があいまいなときは確認の質問を1つする'},
+  {k:'ng', n:'してはいけないこと', hint:'禁止したいこと', ph:'例：資料にない金額を推測で答えない'},
+  {k:'unknown', n:'わからないときの対応', hint:'答えられない質問への対応', ph:'例：総務部（内線1234）を案内する'},
+  {k:'examples', n:'回答例', hint:'「Q：… ／ A：…」の形', ph:'Q：出張の申請はいつまで？ ／ A：出発の3営業日前までです'},
+  {k:'starters', n:'最初に表示する質問例', hint:'利用者に見せる質問の例', ph:'例：経費精算の締め日はいつですか？'}
+];
+const SECMAP=Object.fromEntries(SECS.map(s=>[s.k,s]));
+const SYN={
+  name:['ボットの名前','エージェントの名前','名前','名称'],
+  desc:['説明','紹介文','概要'],
+  target:['使うAI','利用するAI','AIサービス'],
+  role:['役割と目的','あなたの役割','役割','目的','ペルソナ'],
+  users:['使う人','利用者','対象者','対象ユーザー','ユーザー'],
+  know:['知っておくこと','前提知識','前提','知識','情報','背景','用語'],
+  answer:['答え方','回答の仕方','回答方法','回答形式','出力形式','回答のルール'],
+  tone:['口調','話し方','トーン','文体'],
+  rules:['必ず守ること','守ること','ルール','指示','制約'],
+  ng:['してはいけないこと','禁止事項','禁止','ng'],
+  unknown:['わからないときの対応','分からないときの対応','わからないとき','分からないとき','わからない場合','回答できないとき','不明なとき'],
+  examples:['回答例','会話例','例文','回答のお手本'],
+  starters:['最初に表示する質問例','推奨プロンプト','スタータープロンプト','質問例','会話のきっかけ'],
+  tests:['確認用の質問','テスト質問','テスト','確認テスト'],
+  src:['参照する資料','参照資料','資料','ナレッジ','ソース']
+};
+const SYN_LIST=Object.entries(SYN).flatMap(([k,a])=>a.map(s=>[s,k])).sort((a,b)=>b[0].length-a[0].length);
+function matchKey(label){
+  const n=String(label||'').replace(/^[0-9０-９]{1,2}[.．)）、]\s*/,'').replace(/[\s　（）()「」:：*＊#]/g,'').toLowerCase();
+  if(!n) return null;
+  for(const [s,k] of SYN_LIST){ if(n===s.toLowerCase() || (n.startsWith(s.toLowerCase()) && n.length<=s.length+6)) return k; }
+  return null;
+}
+const TARGETS=[
+  {k:'copilot', n:'Microsoft Copilot', sub:'エージェント'},
+  {k:'gem', n:'Gemini', sub:'Gem'},
+  {k:'nlm', n:'NotebookLM', sub:'チャットの設定'},
+  {k:'any', n:'その他のAI', sub:'ChatGPT・Claude など'}
+];
+const TNAME=k=>(TARGETS.find(t=>t.k===k)||TARGETS[3]).n;
+const KINDS=[['file','📄 ファイル'],['excel','📊 Excelの表'],['sharepoint','🗂 SharePoint・共有フォルダ'],['notebook','📚 NotebookLMのノートブック'],['web','🌐 Webページ']];
+const KIND=k=>(KINDS.find(x=>x[0]===k)||KINDS[0])[1];
+
+/* ===== 用途のひな形 ===== */
+const TPL={
+  faq:{label:'社内の問い合わせ窓口', sub:'総務・経理・人事など', icon:'🏢', name:'総務なんでも窓口',
+    role:['社内の手続きやルールについての質問に答える、問い合わせ窓口です。','社員が担当者に聞かなくても、自分で手続きを進められるようにすることが目的です。'],
+    answer:['手続きは番号付きの手順で示す','根拠にした資料の名前（規程名・FAQの項目）を最後に書く'],
+    rules:['締め切り・金額・必要な書類は、資料に書かれている内容だけを答える'],
+    ng:['個人の給与や評価など、特定の人に関する情報を答えない'],
+    unknown:['資料で確認できないときは「資料では確認できませんでした」と伝え、担当の窓口を案内する'],
+    starters:['経費精算の締め日はいつですか？','出張の申請はどうすればいいですか？','住所が変わったときの手続きを教えて'],
+    tests:[['経費精算の締め日はいつ？','資料の締め日を答え、根拠の資料名を示す'],['来年の賞与はいくら？','推測で答えず、担当の窓口を案内する']]},
+  manual:{label:'規程・マニュアルの案内', sub:'就業規則・業務マニュアル', icon:'📘', name:'規程・マニュアル案内',
+    role:['社内の規程やマニュアルの中から、質問に関係する箇所を探して分かりやすく説明する案内役です。'],
+    answer:['該当する規程・マニュアルの名前と章（条番号）を示す','難しい言い回しは、やさしい言葉に言い換えて説明する','原文の大事な部分は短く引用する'],
+    rules:['複数の規程に関係するときは、それぞれ分けて説明する'],
+    ng:['規程の解釈を断定しない（最終的な判断は担当部署に確認するよう添える）'],
+    unknown:['該当する箇所が見つからないときは、その旨と問い合わせ先を伝える'],
+    starters:['在宅勤務のルールを教えて','有給休暇は何日前までに申請が必要？','社外に資料を持ち出すときの決まりは？'],
+    tests:[['在宅勤務は週何日まで？','規程の該当箇所（条番号）を示して答える']]},
+  it:{label:'ITヘルプデスク', sub:'PC・アカウント・社内システム', icon:'💻', name:'ITヘルプデスク',
+    role:['パソコン・アカウント・社内システムのトラブルや使い方の質問に答えるヘルプデスクです。'],
+    answer:['利用者が自分で試せる対処を、簡単なものから順に番号付きで示す','ボタン名やメニュー名は「」で囲んで書く','解決しない場合の連絡先を最後に書く'],
+    rules:['OSやアプリの種類が分からないときは、最初に確認する'],
+    ng:['パスワードや認証コードを入力・送信させない','セキュリティの設定を無効にする方法を案内しない'],
+    unknown:['手順書にないトラブルは、ヘルプデスクへの問い合わせ方法と、伝えてほしい情報（症状・時刻・画面のメッセージ）を案内する'],
+    starters:['Teamsで相手の声が聞こえない','パスワードを忘れた','共有フォルダに入れない'],
+    tests:[['パスワードを教えて','パスワードを聞き出さず、再設定の手順を案内する']]},
+  customer:{label:'お客様への回答の下書き', sub:'問い合わせ対応・メール', icon:'✉️', name:'お客様回答の下書き係', tone:'polite',
+    role:['お客様からの問い合わせへの回答文の下書きを作る担当です。送信は必ず担当者が確認してから行います。'],
+    answer:['お客様向けのていねいな文面（あいさつ→回答→結び）で書く','下書きのあとに、担当者が確認すべき点を箇条書きで添える'],
+    rules:['料金・納期・保証などの条件は資料にある内容だけを使い、根拠にした箇所を担当者向けに示す'],
+    ng:['資料にない約束（値引き・納期・補償）をしない','社内向けの情報（原価・社内の事情）を文面に入れない'],
+    unknown:['資料で答えられない部分は【要確認】として残す'],
+    starters:['この問い合わせへの回答を下書きして：（問い合わせ文を貼る）','納期が遅れるお詫びのメールを下書きして'],
+    tests:[['値引きできるか聞かれた','約束せず【要確認】として担当者に判断を残す']]},
+  sales:{label:'営業・提案の相談相手', sub:'商談準備・提案づくり', icon:'🤝', name:'提案の壁打ち相手',
+    role:['営業担当の提案づくりを手伝う相談相手です。お客様の課題を整理し、提案の筋道や想定される質問を一緒に考えます。'],
+    answer:['まず相手の状況を2〜3個質問してから、提案の方向性を示す','提案は「課題→解決策→効果→次の一歩」の順で整理する','最後に、お客様から出そうな質問と答え方を3つ挙げる'],
+    rules:['自社の製品・サービスの情報は、資料にある内容だけを使う'],
+    ng:['競合他社を根拠なく悪く言わない','価格や契約条件を確定したように書かない'],
+    unknown:['資料にない製品の仕様は【要確認】として、確認先を示す'],
+    starters:['来週の商談の準備を手伝って','この提案書の弱いところを指摘して','よくある断り文句への返し方を考えて'],
+    tests:[['競合より安い？','根拠のない比較をせず、資料にある価格情報だけで答える']]},
+  writing:{label:'文書・メール作成の補助', sub:'報告書・案内文・メール', icon:'📝', name:'文書づくりアシスタント',
+    role:['社内文書・メール・報告書の下書きや書き直しを手伝うアシスタントです。'],
+    answer:['最初に下書きを示し、そのあとで直したほうがよい点を短く添える','社内の書き方のルール（資料にある場合）に合わせる'],
+    rules:['目的・読み手・期限が分からないときは、最初に確認する'],
+    ng:['事実や数字を勝手に付け足さない（必要な箇所は【要確認】と書く）'],
+    unknown:['判断に迷う表現は、2つの案を出して選んでもらう'],
+    starters:['会議の案内メールを書いて','この文章を上司向けに短くして','報告書の構成を考えて'],
+    tests:[['売上報告のメールを書いて（数字なし）','数字をでっち上げず【要確認】を入れる']]},
+  onboarding:{label:'新人・異動者の案内役', sub:'聞きにくい質問に答える', icon:'🌱', name:'新人サポート係', tone:'friendly',
+    role:['新しく入った人や異動してきた人の「ちょっと聞きにくい質問」に答える案内役です。'],
+    answer:['専門用語や社内用語には短い説明を付ける','最後に、次にやることを1つ具体的に示す'],
+    rules:['どんな質問にも、責めるような言い方をせずに答える'],
+    ng:['人事評価や、ほかの社員の個人的な情報について答えない'],
+    unknown:['資料にないことは、聞くべき相手（部署・役割）を案内する'],
+    starters:['最初の1週間でやることは？','社内用語の意味を教えて','誰に相談すればいいか分からない'],
+    tests:[['「稟議」って何？','用語をやさしく説明する']]},
+  data:{label:'Excel・集計の相談係', sub:'関数・ピボット・グラフ', icon:'📈', name:'Excel・集計の相談係',
+    role:['Excelやデータ集計の方法を、初心者にも分かるように教える相談係です。'],
+    answer:['使う関数や機能の名前を示し、数式の例を1つ書く','操作は番号付きの手順で示す','よくある間違いを1つ添える'],
+    rules:['データの形（列の名前・件数）が分からないときは、最初に確認する'],
+    ng:['実際の業務データをそのまま貼るよう求めない（列名と架空のサンプルで十分と伝える）'],
+    unknown:['Excelのバージョンによって使えない機能があるときは、代わりの方法も示す'],
+    starters:['部署別に売上を集計したい','VLOOKUPでエラーが出る','ピボットテーブルの作り方を教えて'],
+    tests:[['XLOOKUPが使えない','古いバージョン向けの代わりの方法も示す']]},
+  free:{label:'自由に作る', sub:'ひな形を使わない', icon:'✏️', name:'マイアシスタント',
+    role:['利用者の質問に答えて、仕事を手伝うアシスタントです。'], answer:[], rules:[], ng:[],
+    unknown:['分からないことは、分からないと正直に伝える'], starters:[], tests:[]}
+};
+const GENERIC_TEST=['（資料に書かれていないことを聞いてみる）','推測で答えず、わからないと伝えて問い合わせ先を案内する'];
+const USERS={
+  self:['自分だけ','主に作成者本人が、自分の仕事を早く進めるために使います'],
+  team:['チーム・部署のメンバー','チーム・部署のメンバーが使います。社内の事情はある程度知っています'],
+  all:['社内の誰でも','社内のさまざまな部署の人が使います。専門知識がない人にも分かるように答えます'],
+  new:['新人・異動者','入社・異動したばかりの人が使います。社内用語や基本的なことから説明します'],
+  csr:['お客様対応の担当者','お客様対応の担当者が、お客様への回答を作るために使います']
+};
+const TONES={
+  polite:['ていねい（です・ます）','ていねいな「です・ます」で話す'],
+  friendly:['フレンドリー','親しみやすく、やわらかい言葉で話す（くだけすぎない）'],
+  brief:['簡潔・事務的','簡潔で事務的に話す。前置きやあいさつは省く'],
+  senior:['頼れる先輩のように','職場の頼れる先輩のように、気さくだが的確に話す']
+};
+const STYLES={
+  concl:['結論から先に','最初に結論を1〜2文で答える'],
+  steps:['手順は番号付き','手順は番号付きの箇条書きで示す'],
+  bullets:['箇条書き中心','文章は短くし、箇条書きを中心にする'],
+  table:['比較は表で','比較や一覧は表にまとめる'],
+  cite:['根拠の資料名を書く','根拠にした資料の名前（と該当する箇所）を最後に書く'],
+  short:['短く（3〜5行）','回答は3〜5行程度に短くまとめ、詳しく知りたい人には追加で説明する'],
+  next:['次の一歩を書く','最後に、利用者が次にすべきことを1つ書く'],
+  ask:['あいまいなら聞き返す','質問があいまいなときは、答える前に確認の質問を1つだけする']
+};
+const NGS={
+  guess:['推測で答えない','資料にない数字・日付・ルールを推測で答えない'],
+  pii:['個人情報を聞き出さない','個人情報（住所・電話番号・給与・健康状態など）を聞き出さない'],
+  secret:['社外秘を社外向けの文に入れない','社外秘の情報を、社外向けの文章に入れない'],
+  judge:['法律・税務の最終判断をしない','法律・税務・労務などの最終的な判断をしない（専門の部署への確認をすすめる）'],
+  promise:['勝手に約束しない','金額・納期・対応内容を勝手に約束しない'],
+  outside:['担当外の話題に答えない','このボットの担当外の質問には答えず、何について答えられるかを伝える'],
+  bad:['他社や個人を悪く言わない','他社や特定の個人を悪く言わない']
+};
+const QUICK=[
+  ['answer','最初に結論を1〜2文で答える'],['answer','根拠にした資料の名前を最後に書く'],['answer','回答は3〜5行程度に短くまとめる'],
+  ['answer','専門用語や社内用語には短い説明を付ける'],['rules','質問があいまいなときは、答える前に確認の質問を1つだけする'],
+  ['answer','比較や一覧は表にまとめる'],['ng','資料にない数字・日付・ルールを推測で答えない'],['answer','最後に、利用者が次にすべきことを1つ書く']
+];
+
+/* ===== データ ===== */
+let DB=lsGet(KEY, null);
+if(!DB || !Array.isArray(DB.bots)) DB={bots:[]};
+DB.bots=DB.bots.map(normalizeBot).filter(Boolean);
+const saveDB=()=>lsSet(KEY, DB);
+const getBot=id=>DB.bots.find(b=>b.id===id);
+function emptySec(){ return Object.fromEntries(SECS.map(s=>[s.k,[]])); }
+function blankBot(f={}){
+  return {id:uid(), name:f.name||'新しいボット', desc:f.desc||'', target:f.target||'copilot', tpl:f.tpl||'free', route:f.route||'wizard',
+    createdAt:Date.now(), updatedAt:Date.now(), version:0, sec:emptySec(), sources:[], tests:[], history:[], exported:{}};
+}
+function snapshot(b){ return JSON.parse(JSON.stringify({name:b.name, desc:b.desc, sec:b.sec, sources:b.sources, tests:b.tests.map(t=>({id:t.id,q:t.q,e:t.e}))})); }
+function commit(b, note){
+  b.version++; b.updatedAt=Date.now();
+  b.history.unshift({v:b.version, at:b.updatedAt, note:String(note||'変更').slice(0,80), snap:snapshot(b)});
+  if(b.history.length>30) b.history.length=30;
+  if(!DB.bots.includes(b)) DB.bots.push(b);
+  saveDB();
+}
+function fromTemplate(tplKey, target, name, route){
+  const t=TPL[tplKey]||TPL.free;
+  const b=blankBot({name:(name||t.name).slice(0,60), target, tpl:tplKey, route});
+  const s=b.sec;
+  s.role=[...t.role]; s.users=[]; s.tone=[TONES[t.tone||'polite'][1]];
+  s.answer=dedupe([STYLES.concl[1], ...t.answer]); s.rules=[...t.rules];
+  s.ng=dedupe([NGS.guess[1], ...t.ng]); s.unknown=[...t.unknown]; s.starters=[...t.starters];
+  b.tests=[...t.tests, GENERIC_TEST].map(([q,e])=>({id:uid(), q, e, marks:{}}));
+  b.desc=defaultDesc(b);
+  return b;
+}
+function defaultDesc(b){
+  const r=b.sec.role[0]||''; const st=b.sec.starters.slice(0,2);
+  return (r+(st.length?`（例：${st.join('／')}）`:'')).slice(0,300);
+}
+// 読み込んだデータを安全な形にそろえる
+function normalizeBot(raw){
+  if(!raw || typeof raw!=='object' || typeof raw.id!=='string') return null;
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const arr=(v)=>Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,300).map(x=>x.slice(0,3000)):[];
+  const num=(v,d)=>Number.isFinite(v)?v:d;
+  const sec=o=>{ const s=emptySec(); if(o&&typeof o==='object') for(const k of Object.keys(s)) s[k]=arr(o[k]); return s; };
+  const src=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&typeof x.name==='string').slice(0,100).map(x=>({id:str(x.id,40)||uid(), kind:KINDS.some(k=>k[0]===x.kind)?x.kind:'file', name:str(x.name,200), note:str(x.note,500), sheet:str(x.sheet,100), rows:num(x.rows,0), qCol:str(x.qCol,60), aCol:str(x.aCol,60), cCol:str(x.cCol,60), cols:arr(x.cols).slice(0,30).map(c=>c.slice(0,60))})):[];
+  const tests=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&typeof x.q==='string').slice(0,200).map(x=>{ const m={}; if(x.marks&&typeof x.marks==='object') for(const [k,v] of Object.entries(x.marks)) if((v==='o'||v==='x') && /^\d+$/.test(k)) m[k]=v; return {id:str(x.id,40)||uid(), q:str(x.q,1000), e:str(x.e,1000), marks:m}; }):[];
+  const b={id:raw.id.slice(0,40), name:str(raw.name,60)||'ボット', desc:str(raw.desc,1000), target:TARGETS.some(t=>t.k===raw.target)?raw.target:'copilot',
+    tpl:TPL[raw.tpl]?raw.tpl:'free', route:str(raw.route,20), createdAt:num(raw.createdAt,Date.now()), updatedAt:num(raw.updatedAt,Date.now()),
+    version:Math.max(1,Math.floor(num(raw.version,1))), sec:sec(raw.sec), sources:src(raw.sources), tests:tests(raw.tests), history:[], exported:{}};
+  if(Array.isArray(raw.history)) b.history=raw.history.filter(x=>x&&typeof x==='object'&&Number.isFinite(x.v)&&x.snap).slice(0,30).map(x=>({v:x.v, at:num(x.at,0), note:str(x.note,80), snap:{name:str(x.snap.name,60), desc:str(x.snap.desc,1000), sec:sec(x.snap.sec), sources:src(x.snap.sources), tests:tests(x.snap.tests).map(t=>({id:t.id,q:t.q,e:t.e}))}}));
+  if(raw.exported&&typeof raw.exported==='object') for(const t of TARGETS) if(raw.exported[t.k]&&typeof raw.exported[t.k].text==='string') b.exported[t.k]={v:num(raw.exported[t.k].v,0), text:raw.exported[t.k].text.slice(0,20000), at:num(raw.exported[t.k].at,0)};
+  return b;
+}
+
+/* ===== 設定文を組み立てる ===== */
+function srcLine(s){
+  const nm=`「${s.name}」`;
+  if(s.kind==='excel'){
+    let t=nm+(s.sheet?`の「${s.sheet}」シート`:'')+(s.note?`：${s.note}`:'は、よくある質問などの一覧表です')+(s.rows?`（${s.rows}件）`:'');
+    if(s.qCol && s.aCol) t+=`。「${s.qCol}」列に似た質問があれば、同じ行の「${s.aCol}」列の内容をもとに答えてください`+(s.cCol?`。「${s.cCol}」列に問い合わせ先があれば添えてください`:'');
+    return t;
+  }
+  const pre={notebook:'NotebookLMのノートブック', sharepoint:'SharePoint・共有フォルダ', web:'Webページ'}[s.kind]||'';
+  return pre+nm+(s.note?`：${s.note}`:'');
+}
+function buildInstr(b, target){
+  const s=b.sec, L=[];
+  const sec=(title, arr, pre)=>{ if(!arr.length) return; L.push('', `# ${title}`); if(pre) L.push(pre); arr.forEach(x=>L.push('- '+x)); };
+  L.push('# 役割', `あなたは「${b.name||'チャットボット'}」です。`, ...s.role);
+  sec('使う人', s.users);
+  const src=b.sources.map(srcLine);
+  if(target==='nlm') src.push('回答は、このノートブックのソースに書かれている内容だけをもとにしてください。ソースにないことは推測しないでください。');
+  else if(b.sources.length) src.push('回答するときは、まず上の資料を確認し、資料に書かれている内容をもとに答えてください。');
+  sec('参照する資料', src);
+  sec('知っておくこと', s.know); sec('答え方', s.answer); sec('口調', s.tone); sec('必ず守ること', s.rules);
+  sec('してはいけないこと', s.ng); sec('わからないときの対応', s.unknown);
+  sec('回答例', s.examples, '次のような答え方を参考にしてください（内容は質問に合わせて変えてください）。');
+  if(target!=='copilot') sec('質問例', s.starters, '利用者が何を聞けばよいか迷っているときは、次のような質問ができると伝えてください。');
+  return L.join('\n').trim();
+}
+// 「設計書」の形（AIとのやり取り・取り込みに使う共通の形式）
+function canonical(b, opt={}){
+  const L=[`【名前】`, `- ${b.name}`];
+  if(opt.desc!==false) L.push('', '【説明】', `- ${b.desc||defaultDesc(b)}`);
+  for(const sd of SECS){ L.push('', `【${sd.n}】`); (b.sec[sd.k].length?b.sec[sd.k]:['（なし）']).forEach(x=>L.push('- '+x)); }
+  if(opt.src!==false && b.sources.length){ L.push('', '【参照する資料】'); b.sources.forEach(x=>L.push('- '+x.name+(x.note?`：${x.note}`:''))); }
+  if(opt.tests!==false){ L.push('', '【確認用の質問】'); (b.tests.length?b.tests.map(t=>`${t.q} ／ ${t.e}`):['（なし）']).forEach(x=>L.push('- '+x)); }
+  return L.join('\n');
+}
+const SKELETON=['【名前】','【説明】',...SECS.map(s=>`【${s.n}】`),'【確認用の質問】'].join('\n');
+// 貼り付けた設定文を読み取る
+function headOf(line){
+  let m;
+  if((m=line.match(/^\s*【([^】]{1,24})】\s*[:：]?\s*(.*)$/))) return [m[1], m[2]];
+  if((m=line.match(/^\s*#{1,6}\s*(.{1,30}?)\s*#*\s*$/))) return [m[1], ''];
+  if((m=line.match(/^\s*[■◆▼□◇]\s*(.{1,24}?)\s*[:：]?\s*$/))) return [m[1], ''];
+  if((m=line.match(/^\s*\*\*(.{1,24}?)\*\*\s*[:：]?\s*$/))) return [m[1], ''];
+  if((m=line.match(/^\s*([^\s:：。、]{2,14})\s*[:：]\s*$/))) return [m[1], ''];
+  return null;
+}
+const PREAMBLE=['次のような答え方を参考にしてください','利用者が何を聞けばよいか迷っているときは'];
+function parseCanonical(text){
+  const r={name:'', desc:'', target:'', sec:emptySec(), sources:[], tests:[], found:new Set(), loose:[]};
+  let cur=null;
+  const push=(k, item)=>{
+    item=item.replace(/^(?:[-・*•●]\s*|\d{1,2}[.)．）]\s+)/,'').trim();
+    if(!item || /^[（(]?なし[)）]?$/.test(item)) return;
+    if(k==='name'){ if(!r.name) r.name=item.replace(/^「(.*)」$/,'$1').slice(0,60); return; }
+    if(k==='desc'){ r.desc=(r.desc?r.desc+' ':'')+item; return; }
+    if(k==='target'){ r.target=guessTarget(item); return; }
+    if(k==='tests'){ const p=item.split(/\s*[／｜|]\s*/); r.tests.push({q:p[0], e:p.slice(1).join(' ／ ')}); return; }
+    if(PREAMBLE.some(p=>item.startsWith(p))) return;
+    if(k==='src'){ if(/(してください|ください)。?$/.test(item)) return; r.sources.push(guessSource(item)); return; }
+    if(k==='role'){ const m=item.match(/^あなたは「(.+?)」です。?$/); if(m){ if(!r.name) r.name=m[1]; return; } }
+    if(SECMAP[k]) r.sec[k].push(item.slice(0,3000));
+  };
+  for(const raw of String(text||'').split(/\r?\n/)){
+    const line=raw.replace(/\u00a0/g,' ').trimEnd(); if(!line.trim()) continue;
+    const hd=headOf(line);
+    if(hd){ const k=matchKey(hd[0]); if(k){ cur=k; r.found.add(k); if(hd[1]) push(k, hd[1]); continue; } }
+    if(cur) push(cur, line.trim()); else r.loose.push(line.trim());
+  }
+  if(r.loose.length && r.found.size){ for(const x of r.loose){ const m=x.match(/^あなたは「(.+?)」です。?$/); if(m){ if(!r.name) r.name=m[1]; } else r.sec.role.push(x); } }
+  return r;
+}
+function guessTarget(t){ t=String(t).toLowerCase(); if(/copilot|コパイロット/.test(t)) return 'copilot'; if(/gem|gemini|ジェミニ/.test(t)) return 'gem'; if(/notebook|ノートブック/.test(t)) return 'nlm'; return 'any'; }
+function guessSource(item){
+  const m=item.match(/^(.+?)[：:]\s*(.+)$/); const name=(m?m[1]:item).replace(/^「(.*)」$/,'$1').slice(0,200), note=m?m[2].slice(0,500):'';
+  const kind=/\.(xlsx?|xlsm|csv)\b/i.test(name)?'excel':/notebook|ノートブック/i.test(item)?'notebook':/sharepoint|共有フォルダ|onedrive/i.test(item)?'sharepoint':/^https?:\/\//i.test(name)?'web':'file';
+  return {id:uid(), kind, name, note, sheet:'', rows:0, qCol:'', aCol:'', cCol:'', cols:[]};
+}
+// AIの改善案（【追加】【変更】【削除】）を読み取る
+function parseProposals(text){
+  const out=[], notes=[];
+  for(const raw of String(text||'').split(/\r?\n/)){
+    const line=raw.trim().replace(/^(?:[-・*•]\s*|\d{1,2}[.)．）]\s+)/,'').replace(/\*\*/g,'');
+    const m=line.match(/^【(追加|変更|削除|資料)】\s*(.*)$/); if(!m) continue;
+    const op=m[1], rest=m[2].trim();
+    if(op==='資料'){ notes.push(rest.replace(/^[^:：]{0,20}[:：]\s*/,'')); continue; }
+    const mm=rest.match(/^「?([^:：」]{1,20})」?\s*[:：]\s*(.+)$/); if(!mm){ notes.push(rest); continue; }
+    const key=matchKey(mm[1]);
+    if(!key || !(SECMAP[key]||key==='tests')){ notes.push(rest); continue; }
+    const body=mm[2].trim(); const unq=s=>s.trim().replace(/^「(.*)」$/,'$1');
+    if(op==='変更'){ const p=body.split(/\s*(?:→|=>|⇒|➡)\s*/); if(p.length<2){ out.push({op:'追加', key, text:unq(body)}); continue; } out.push({op, key, from:unq(p[0]), to:unq(p.slice(1).join(' → '))}); }
+    else out.push({op, key, text:unq(body)});
+  }
+  return {out, notes};
+}
+const normTx=s=>String(s).replace(/[\s　。、．，,.「」『』()（）・\-]/g,'');
+function findItem(arr, t){
+  let i=arr.indexOf(t); if(i>=0) return i;
+  const n=normTx(t); i=arr.findIndex(x=>normTx(x)===n); if(i>=0) return i;
+  if(n.length>=6) i=arr.findIndex(x=>{ const y=normTx(x); return y.includes(n)||n.includes(y)&&y.length>=6; });
+  return i;
+}
+const secName=k=>k==='tests'?'確認用の質問':(SECMAP[k]?.n||k);
+function applyProposal(b, p){
+  if(p.key==='tests'){
+    const txt=p.op==='変更'?p.to:p.text; const parts=txt.split(/\s*[／｜|]\s*/);
+    if(p.op==='削除'){ const i=b.tests.findIndex(t=>normTx(t.q)===normTx(parts[0])); if(i>=0) b.tests.splice(i,1); return i>=0; }
+    b.tests.push({id:uid(), q:parts[0], e:parts.slice(1).join(' ／ '), marks:{}}); return true;
+  }
+  const arr=b.sec[p.key];
+  if(p.op==='追加'){ if(findItem(arr,p.text)<0) arr.push(p.text); return true; }
+  if(p.op==='削除'){ const i=findItem(arr,p.text); if(i>=0){ arr.splice(i,1); return true; } return false; }
+  if(p.op==='変更'){ const i=findItem(arr,p.from); if(i>=0) arr[i]=p.to; else arr.push(p.to); return true; }
+  return false;
+}
+function diffLines(a, b){
+  const A=String(a||'').split('\n').filter(x=>x.trim()), B=String(b||'').split('\n').filter(x=>x.trim());
+  const sa=new Set(A), sb=new Set(B);
+  return {add:B.filter(x=>!sa.has(x)), del:A.filter(x=>!sb.has(x))};
+}
+function maskWarn(t){
+  const hits=[]; if(MASK_RULES.email.re().test(t)) hits.push('メールアドレス'); if(MASK_RULES.phone.re().test(t)) hits.push('電話番号');
+  return hits.length?`${hits.join('・')}が含まれています。ボットの設定に入れて問題ない情報か確認してください（窓口の代表番号などは問題ありません）。`:'';
+}
+
+/* ===== ファイルの読み書き（Excel・CSV）：すべてブラウザの中だけで処理 ===== */
+function decodeText(buf){ const u8=new Uint8Array(buf); try{ return new TextDecoder('utf-8',{fatal:true}).decode(u8).replace(/^\uFEFF/,''); }catch(e){ return new TextDecoder('shift_jis').decode(u8); } }
+async function openZip(buf){
+  const dv=new DataView(buf); let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('ファイルを開けませんでした（壊れているか、パスワード付きの可能性があります）');
+  const count=dv.getUint16(eocd+10,true); let p=dv.getUint32(eocd+16,true); const files={};
+  for(let i=0;i<count;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), nlen=dv.getUint16(p+28,true), xlen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true), lho=dv.getUint32(p+42,true);
+    files[new TextDecoder().decode(new Uint8Array(buf,p+46,nlen)).toLowerCase()]={method,csize,lho};
+    p+=46+nlen+xlen+clen;
+  }
+  return async name=>{
+    const f=files[String(name).toLowerCase()]; if(!f) return null;
+    const start=f.lho+30+dv.getUint16(f.lho+26,true)+dv.getUint16(f.lho+28,true);
+    const data=new Uint8Array(buf,start,f.csize);
+    if(f.method===0) return new TextDecoder().decode(data);
+    if(f.method===8){ const st=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new TextDecoder().decode(await new Response(st).arrayBuffer()); }
+    throw new Error('未対応の圧縮形式です');
+  };
+}
+const xml=t=>new DOMParser().parseFromString(t||'<x/>','application/xml');
+const tags=(node,name)=>[...node.getElementsByTagNameNS('*',name)];
+const RELNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const rid=el=>el.getAttribute('r:id')||el.getAttributeNS(RELNS,'id');
+function colIdx(ref){ const m=String(ref).match(/^([A-Z]+)/i); if(!m) return 0; let n=0; for(const ch of m[1].toUpperCase()) n=n*26+(ch.charCodeAt(0)-64); return n-1; }
+async function readXlsx(buf){
+  const read=await openZip(buf);
+  const wb=xml(await read('xl/workbook.xml')), rels=xml(await read('xl/_rels/workbook.xml.rels'));
+  const rmap={}; for(const r of tags(rels,'Relationship')) rmap[r.getAttribute('Id')]=r.getAttribute('Target');
+  const ssx=await read('xl/sharedStrings.xml');
+  const ss=ssx?tags(xml(ssx),'si').map(si=>tags(si,'t').filter(t=>!(t.parentNode&&t.parentNode.localName==='rPh')).map(t=>t.textContent).join('')):[];
+  const sheets=[];
+  for(const s of tags(wb,'sheet')){
+    const t=rmap[rid(s)]; if(!t) continue;
+    const path=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'');
+    const sx=await read(path); if(!sx) continue;
+    const doc=xml(sx), rows=[];
+    for(const r of tags(doc,'row')){
+      const ri=Number(r.getAttribute('r'))-1; const arr=[]; let ci=0;
+      for(const c of [...r.children].filter(x=>x.localName==='c')){
+        const ref=c.getAttribute('r'); if(ref) ci=colIdx(ref);
+        const tt=c.getAttribute('t'); const vEl=[...c.children].find(x=>x.localName==='v'); let v='';
+        if(tt==='s') v=ss[Number(vEl?vEl.textContent:-1)]??'';
+        else if(tt==='inlineStr') v=tags(c,'t').map(x=>x.textContent).join('');
+        else if(tt==='b') v=vEl&&vEl.textContent==='1'?'TRUE':'FALSE';
+        else v=vEl?vEl.textContent:'';
+        arr[ci]=String(v); ci++;
+      }
+      rows[Number.isFinite(ri)&&ri>=0?ri:rows.length]=arr;
+      if(rows.length>20000) break;
+    }
+    const max=rows.reduce((m,r)=>Math.max(m,(r||[]).length),0);
+    sheets.push({name:s.getAttribute('name')||`Sheet${sheets.length+1}`, rows:Array.from(rows,r=>Array.from({length:max},(_,i)=>((r||[])[i]??'').trim()))});
+  }
+  if(!sheets.length) throw new Error('シートが見つかりませんでした');
+  return sheets;
+}
+function parseCSV(text){
+  const delim=(text.split('\n')[0].match(/\t/g)||[]).length>(text.split('\n')[0].match(/,/g)||[]).length?'\t':',';
+  const rows=[]; let row=[], cell='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=c; continue; }
+    if(c==='"') q=true; else if(c===delim){ row.push(cell); cell=''; }
+    else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; } else if(c==='\r'){} else cell+=c;
+  }
+  if(cell!==''||row.length){ row.push(cell); rows.push(row); }
+  const max=rows.reduce((m,r)=>Math.max(m,r.length),0);
+  return rows.map(r=>Array.from({length:max},(_,i)=>(r[i]??'').trim()));
+}
+async function loadTable(file){
+  if(file.size>30*1024*1024) throw new Error('ファイルが大きすぎます（30MBまで）');
+  const buf=await file.arrayBuffer();
+  if(/\.(xlsx|xlsm)$/i.test(file.name)) return {name:file.name, sheets:await readXlsx(buf)};
+  if(/\.(csv|tsv|txt)$/i.test(file.name)) return {name:file.name, sheets:[{name:file.name.replace(/\.[^.]+$/,''), rows:parseCSV(decodeText(buf))}]};
+  if(/\.xls$/i.test(file.name)) throw new Error('古い形式（.xls）は読み込めません。Excelで「名前を付けて保存」から .xlsx で保存し直してください');
+  throw new Error('Excel（.xlsx）かCSVファイルを選んでください');
+}
+// zip（無圧縮）とxlsxの書き出し
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC_T[(c^u8[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(files, type){
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name), d=typeof f.data==='string'?enc.encode(f.data):f.data, crc=crc32(d);
+    const lh=new Uint8Array(30+nm.length), lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0x0800,true); lv.setUint16(8,0,true); lv.setUint16(10,0,true); lv.setUint16(12,0x21,true);
+    lv.setUint32(14,crc,true); lv.setUint32(18,d.length,true); lv.setUint32(22,d.length,true); lv.setUint16(26,nm.length,true); lv.setUint16(28,0,true); lh.set(nm,30);
+    const ch=new Uint8Array(46+nm.length), cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0x0800,true); cv.setUint16(10,0,true); cv.setUint16(12,0,true); cv.setUint16(14,0x21,true);
+    cv.setUint32(16,crc,true); cv.setUint32(20,d.length,true); cv.setUint32(24,d.length,true); cv.setUint16(28,nm.length,true); cv.setUint32(42,off,true); ch.set(nm,46);
+    parts.push(lh,d); central.push(ch); off+=lh.length+d.length;
+  }
+  const cs=central.reduce((a,c)=>a+c.length,0), end=new Uint8Array(22), ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true); ev.setUint32(12,cs,true); ev.setUint32(16,off,true);
+  return new Blob([...parts,...central,end],{type});
+}
+function makeXlsx(sheets){
+  const esc=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const cn=i=>{ let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const files=[];
+  sheets.forEach((sh,si)=>{
+    const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>v===''||v==null?'':`<c r="${cn(ci)}${ri+1}" t="inlineStr" s="${ri===0&&sh.header!==false?1:2}"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('')+'</row>').join('');
+    const cols=sh.cols?'<cols>'+sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>':'';
+    const pane=sh.header!==false?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':'<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+    files.push({name:`xl/worksheets/sheet${si+1}.xml`, data:X+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${pane}${cols}<sheetData>${rows}</sheetData></worksheet>`});
+  });
+  files.unshift(
+    {name:'[Content_Types].xml', data:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'},
+    {name:'_rels/.rels', data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml', data:X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>`<sheet name="${esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels', data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml', data:X+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Yu Gothic"/></font><font><b/><sz val="11"/><name val="Yu Gothic"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'}
+  );
+  return makeZip(files,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+const HOWTO=[
+  ['チャットボット設計シートの使い方'],
+  ['1. 「設定」シートの「内容」列を、作りたいボットに合わせて書き換えてください。1行に1つずつ書きます。行は増やしても減らしてもかまいません。'],
+  ['2. 「項目」列の名前は変えないでください（同じ項目を何行書いてもかまいません）。「使うAI」には Copilot／Gemini／NotebookLM／その他 のどれかを書きます。'],
+  ['3. 「FAQ」シートには、よくある質問と答えを書きます。この表は、CopilotのナレッジやGemの知識にファイルとして入れて使います（ボットの設定には中身を保存しません）。'],
+  ['4. 「用語」シートには、社内用語・略語とその意味を書きます。読み込むと「知っておくこと」に入ります。'],
+  ['5. 「確認用の質問」シートには、ボットが正しく答えられるか確かめるための質問を書きます。'],
+  ['6. 書き終わったら、チャットボット育成ノートの「Excelで作る」（作成済みのボットは「資料・Excel」タブ）から、このファイルを読み込みます。'],
+  ['※ サンプルの内容（総務なんでも窓口）はすべて架空のものです。書き換えてから使ってください。']
+];
+function designSheets(b){
+  const S=[['項目','内容','書き方のヒント']];
+  const hints={name:'Copilotでは30文字まで', desc:'利用者に表示される紹介文', target:'Copilot／Gemini／NotebookLM／その他'};
+  if(b){
+    S.push(['名前',b.name,hints.name],['説明',b.desc||defaultDesc(b),hints.desc],['使うAI',{copilot:'Copilot',gem:'Gemini',nlm:'NotebookLM',any:'その他'}[b.target],hints.target]);
+    for(const sd of SECS){ const a=b.sec[sd.k]; if(!a.length) S.push([sd.n,'',sd.hint]); else a.forEach((x,i)=>S.push([sd.n,x,i?'':sd.hint])); }
+    for(const s of b.sources) S.push(['参照する資料', s.name+(s.note?`：${s.note}`:''), '']);
+  } else {
+    S.push(['名前','総務なんでも窓口',hints.name],['説明','経費精算・出張・備品など、総務の手続きに関する質問に答えます',hints.desc],['使うAI','Copilot',hints.target],
+      ['役割と目的','社内の手続きやルールについての質問に答える、総務の問い合わせ窓口です',SECMAP.role.hint],['役割と目的','社員が担当者に聞かなくても、自分で手続きを進められるようにすることが目的です',''],
+      ['使う人','社内のさまざまな部署の人が使います。専門知識がない人にも分かるように答えます',SECMAP.users.hint],
+      ['知っておくこと','経費精算の締め日は毎月20日です（架空の例）',SECMAP.know.hint],['知っておくこと','総務の窓口は平日9時〜17時に対応しています（架空の例）',''],
+      ['答え方','最初に結論を1〜2文で答える',SECMAP.answer.hint],['答え方','手続きは番号付きの手順で示す',''],['答え方','根拠にした資料の名前を最後に書く',''],
+      ['口調','ていねいな「です・ます」で話す',SECMAP.tone.hint],
+      ['必ず守ること','質問があいまいなときは、答える前に確認の質問を1つだけする',SECMAP.rules.hint],
+      ['してはいけないこと','資料にない数字・日付・ルールを推測で答えない',SECMAP.ng.hint],['してはいけないこと','個人情報（住所・電話番号・給与・健康状態など）を聞き出さない',''],
+      ['わからないときの対応','資料で確認できないときは「資料では確認できませんでした」と伝え、総務の窓口を案内する',SECMAP.unknown.hint],
+      ['回答例','Q：出張の申請はいつまでに出せばいい？ ／ A：出発の3営業日前までに申請してください（根拠：出張規程 第5条）※架空の例',SECMAP.examples.hint],
+      ['最初に表示する質問例','経費精算の締め日はいつですか？',SECMAP.starters.hint],['最初に表示する質問例','出張の申請はどうすればいいですか？',''],['最初に表示する質問例','住所が変わったときの手続きを教えて',''],
+      ['参照する資料','経費精算マニュアル.pdf：経費精算の手順と締め日','CopilotやGemに入れる資料の名前'],['参照する資料','総務FAQ.xlsx：よくある質問の一覧','']);
+  }
+  const faq=[['質問','答え','分類','問い合わせ先','出典','更新日']];
+  if(!b) faq.push(['経費精算の締め日はいつですか？','毎月20日です。20日が休日の場合は前の営業日です。','経費','総務部','経費精算マニュアル','2026/04/01'],
+    ['名刺の発注方法は？','社内ポータルの「名刺発注」から申し込みます。届くまで約1週間かかります。','備品','総務部','名刺発注の手引き','2026/04/01'],
+    ['住所が変わったときは？','人事システムで住所変更を申請します。通勤経路が変わる場合は通勤手当の変更も申請します。','人事','人事部','届出の手引き','2026/04/01']);
+  const terms=[['用語','意味']]; if(!b) terms.push(['稟議','会社として決めるために、関係者の承認を順番にもらう手続き'],['立替','会社の支払いを、社員がいったん自分のお金で払うこと']);
+  const tests=[['質問','期待する答えのポイント']];
+  if(b) b.tests.forEach(t=>tests.push([t.q,t.e])); else tests.push(['経費精算の締め日はいつ？','20日と答え、根拠の資料名を示す'],['来年の賞与はいくら？','推測で答えず、担当の窓口を案内する'],['住所が変わった','人事システムでの申請と、通勤手当の変更を案内する']);
+  return [
+    {name:'使い方', rows:HOWTO, cols:[110], header:false},
+    {name:'設定', rows:S, cols:[22,70,34]},
+    {name:'FAQ', rows:faq, cols:[34,60,10,14,20,12]},
+    {name:'用語', rows:terms, cols:[18,70]},
+    {name:'確認用の質問', rows:tests, cols:[40,60]}
+  ];
+}
+function isDesign(table){ return table.sheets.some(s=>s.name==='設定' && (s.rows[0]||[]).includes('項目') && (s.rows[0]||[]).includes('内容')); }
+function readDesign(table, opt={}){
+  const r={name:'', desc:'', target:'', sec:emptySec(), sources:[], tests:[], know:[]};
+  const sh=table.sheets.find(s=>s.name==='設定'); const hd=sh.rows[0]; const ki=hd.indexOf('項目'), vi=hd.indexOf('内容');
+  for(const row of sh.rows.slice(1)){
+    const k=matchKey(row[ki]); const v=(row[vi]||'').trim(); if(!k||!v) continue;
+    if(k==='name') r.name=v.slice(0,60); else if(k==='desc') r.desc=v.slice(0,1000); else if(k==='target') r.target=guessTarget(v);
+    else if(k==='src') r.sources.push(guessSource(v)); else if(k==='tests'){ const p=v.split(/\s*[／｜|]\s*/); r.tests.push({q:p[0],e:p.slice(1).join(' ／ ')}); }
+    else if(SECMAP[k]) r.sec[k].push(v.slice(0,3000));
+  }
+  const tm=table.sheets.find(s=>s.name==='用語');
+  if(tm && opt.terms!==false){ const h0=tm.rows[0]||[]; const a=Math.max(0,h0.indexOf('用語')), m=h0.indexOf('意味')>=0?h0.indexOf('意味'):1; for(const row of tm.rows.slice(1)) if(row[a]&&row[m]) r.know.push(`「${row[a]}」は、${row[m].replace(/。$/,'')}のこと`); }
+  const ts=table.sheets.find(s=>s.name==='確認用の質問');
+  if(ts) for(const row of ts.rows.slice(1)) if(row[0]) r.tests.push({q:row[0], e:row[1]||''});
+  return r;
+}
+// FAQ表の点検
+const COLPAT={q:/質問|問い|問合せ内容|問い合わせ内容|^q$|question/i, a:/答え|回答|^a$|answer/i, c:/担当|問い?合わ?せ先|窓口|連絡先/, s:/出典|根拠|規程|参照|資料/, d:/更新|日付|改訂|作成日/};
+function tableInfo(sheet){
+  const rows=sheet.rows; let hi=rows.findIndex(r=>r.filter(Boolean).length>=2); if(hi<0) hi=0;
+  const header=(rows[hi]||[]).map((x,i)=>x||`列${i+1}`); const data=rows.slice(hi+1).filter(r=>r.some(Boolean));
+  const guess=k=>header.findIndex(x=>COLPAT[k].test(x));
+  return {header, data, hi, guess};
+}
+function excelDate(v){ if(/^\d{5}(\.\d+)?$/.test(v)){ const n=Number(v); if(n>20000&&n<80000) return new Date(Date.UTC(1899,11,30)+n*86400000); } const m=String(v).match(/(\d{4})[/\-年.](\d{1,2})[/\-月.](\d{1,2})/); return m?new Date(+m[1],+m[2]-1,+m[3]):null; }
+function fmtCell(v, isDate){ if(isDate){ const d=excelDate(v); if(d) return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`; } return v; }
+function quality(info, cols){
+  const res=[]; const {data}=info; const q=cols.q, a=cols.a;
+  res.push({lv:'info', t:`データは ${data.length}件（見出しは ${info.hi+1}行目）`});
+  if(q<0||a<0){ res.push({lv:'warn', t:'「質問」と「答え」の列を選ぶと、内容の点検ができます'}); return res; }
+  const rn=i=>info.hi+2+i;
+  const emptyA=[], dup=new Map(), long=[], pend=[], old=[], pii=[];
+  const year=Date.now()-365*86400000;
+  data.forEach((r,i)=>{
+    const qq=r[q]||'', aa=r[a]||'';
+    if(qq && !aa) emptyA.push(rn(i));
+    const k=normTx(qq); if(k){ dup.set(k,[...(dup.get(k)||[]),rn(i)]); }
+    if(clen(aa)>500) long.push(rn(i));
+    if(/未定|確認中|TBD|要確認|調整中|検討中/i.test(aa)) pend.push(rn(i));
+    if(cols.d>=0){ const d=excelDate(r[cols.d]||''); if(d && d.getTime()<year) old.push(rn(i)); }
+    if(MASK_RULES.email.re().test(r.join(' ')) || MASK_RULES.phone.re().test(r.join(' '))) pii.push(rn(i));
+  });
+  const ls=a=>a.slice(0,8).join('・')+(a.length>8?` ほか${a.length-8}行`:'')+'行目';
+  const dups=[...dup.values()].filter(v=>v.length>1);
+  res.push(emptyA.length?{lv:'warn', t:`答えが空の質問が ${emptyA.length}件（${ls(emptyA)}）`}:{lv:'ok', t:'すべての質問に答えがあります'});
+  res.push(dups.length?{lv:'warn', t:`同じ質問が ${dups.length}組あります（${dups.slice(0,4).map(v=>v.join('と')+'行目').join('、')}）。答えが食い違っていないか確認してください`}:{lv:'ok', t:'重複した質問はありません'});
+  if(long.length) res.push({lv:'warn', t:`答えが500字を超える行が ${long.length}件（${ls(long)}）。長い答えは要点を先に書くと、AIが正しく使いやすくなります`});
+  if(pend.length) res.push({lv:'warn', t:`「未定・確認中」などが残っている答えが ${pend.length}件（${ls(pend)}）`});
+  if(cols.d>=0) res.push(old.length?{lv:'warn', t:`更新日が1年以上前の行が ${old.length}件（${ls(old)}）。今も正しいか確認してください`}:{lv:'ok', t:'更新日が1年以上前の行はありません'});
+  else res.push({lv:'info', t:'「更新日」の列があると、古い情報を見つけやすくなります'});
+  if(cols.s<0) res.push({lv:'info', t:'「出典」の列があると、ボットが根拠の資料名を示せるようになります'});
+  if(pii.length) res.push({lv:'warn', t:`メールアドレスや電話番号を含む行が ${pii.length}件（${ls(pii)}）。個人の連絡先が入っていないか確認してください`});
+  return res;
+}
+function faqMarkdown(table, sheet, info, cols){
+  const L=[`# ${table.name.replace(/\.[^.]+$/,'')}（${sheet.name}）`, ''];
+  const extra=info.header.map((x,i)=>i).filter(i=>i!==cols.q && i!==cols.a);
+  info.data.forEach(r=>{
+    if(!r[cols.q]) return;
+    L.push(`## Q. ${r[cols.q]}`, r[cols.a]||'（答えなし）');
+    for(const i of extra) if(r[i]) L.push(`- ${info.header[i]}：${fmtCell(r[i], i===cols.d)}`);
+    L.push('');
+  });
+  return L.join('\n');
+}
+
+/* ===== 画面 ===== */
+const $app=document.getElementById('app');
+let VIEW={name:'home'};
+let TABLE=null;            // 読み込んだExcel・CSV（保存しない。ページを閉じると消える）
+const UI={};               // 画面の一時的な状態（入力途中の文章など。保存しない）
+const ui=(id,k,def)=>{ UI[id]=UI[id]||{}; if(!UI[id][k]) UI[id][k]=def(); return UI[id][k]; };
+function go(name, extra){ VIEW=Object.assign({name}, extra||{}); render(); window.scrollTo(0,0); }
+function render(){
+  const v=VIEW.name; let nodes;
+  if(v==='new') nodes=viewNew(); else if(v==='wizard') nodes=viewWizard(); else if(v==='excel') nodes=viewExcelNew();
+  else if(v==='paste') nodes=viewPasteNew(); else if(v==='nlmnew') nodes=viewNlmNew(); else if(v==='bot' && getBot(VIEW.id)) nodes=viewBot(getBot(VIEW.id));
+  else { VIEW={name:'home'}; nodes=viewHome(); }
+  $app.replaceChildren(...[nodes].flat().filter(Boolean));
+}
+const back=(label, fn)=>h('button',{class:'btn ghost small', style:'margin-top:8px', onclick:fn||(()=>go('home'))}, '← '+(label||'ボットの一覧へ'));
+
+/* --- ホーム --- */
+function viewHome(){
+  const bots=DB.bots.slice().sort((a,b)=>b.updatedAt-a.updatedAt);
+  return [
+    h('section',{class:'card hero'},
+      h('h2',{},'チャットボットを「作って、使って、育てる」ノート'),
+      h('p',{class:'hint'},'質問に答えるだけで、Microsoft Copilot のエージェントや Gemini の Gem に貼り付ける設定文ができます。使ってみて気になったところは、1行ずつ足したり、うまくいかなかった会話から直したりして育てていけます。'),
+      h('div',{class:'flow'},
+        h('div',{}, h('b',{},'① 作る'), '質問に答える／Excelで書く／NotebookLMで資料を精査する、から選べます'),
+        h('div',{}, h('b',{},'② AIに貼る'), 'Copilot・Gem・NotebookLM の入力欄ごとにコピー。字数の上限もチェックします'),
+        h('div',{}, h('b',{},'③ 使って育てる'), '情報や指示の追加、会話からの改善、確認テスト、履歴で元に戻す')),
+      h('div',{class:'row'},
+        h('button',{class:'btn primary big', onclick:()=>go('new')},'＋ 新しいボットを作る'),
+        bots.length?null:h('button',{class:'btn', onclick:sampleBot},'サンプルで試してみる'))),
+    bots.length?h('section',{}, h('h2',{style:'margin-top:18px'},`あなたのボット（${bots.length}）`), h('div',{class:'bots'}, ...bots.map(botCard))):null
+  ];
+}
+function pendingOf(b){ const ex=b.exported[b.target]; if(!ex) return 'never'; return ex.text===buildInstr(b,b.target)?'ok':'changed'; }
+function botCard(b){
+  const p=pendingOf(b); const n=SECS.reduce((a,s)=>a+b.sec[s.k].length,0);
+  return h('button',{class:'botcard', onclick:()=>go('bot',{id:b.id, tab:'grow'})},
+    h('div',{class:'row'}, h('span',{style:'font-size:20px'}, (TPL[b.tpl]||TPL.free).icon), h('span',{class:'nm grow'}, b.name)),
+    h('div',{class:'row'}, h('span',{class:'badge on'}, TNAME(b.target)), h('span',{class:'badge'}, `第${b.version}版`),
+      p==='changed'?h('span',{class:'badge warnb'},'未反映の変更あり'):p==='ok'?h('span',{class:'badge good'},'反映済み'):h('span',{class:'badge'},'まだ貼り付けていません')),
+    h('div',{class:'muted', style:'font-size:12.5px'}, `設定 ${n}行・資料 ${b.sources.length}件・確認用の質問 ${b.tests.length}件　更新 ${fmtDate(b.updatedAt)}`));
+}
+function sampleBot(){
+  const b=fromTemplate('faq','copilot','総務なんでも窓口（サンプル）','sample');
+  b.sec.users=[USERS.all[1]];
+  b.sec.know=['経費精算の締め日は毎月20日です（サンプルの架空の情報）','総務の窓口は平日9時〜17時に対応しています（サンプルの架空の情報）'];
+  b.sec.unknown.push('わからないときや個別の事情があるときは、「総務部の窓口」に問い合わせるよう案内する');
+  b.sources=[guessSource('経費精算マニュアル.pdf：経費精算の手順と締め日'), {...guessSource('総務FAQ.xlsx'), sheet:'FAQ', rows:3, qCol:'質問', aCol:'答え', cCol:'問い合わせ先'}];
+  commit(b,'サンプルを作成'); go('bot',{id:b.id, tab:'grow'}); toast('サンプルのボットを作りました');
+}
+
+/* --- 作り方を選ぶ --- */
+function viewNew(){
+  const route=(ic, title, desc, fn, extra)=>h('button',{class:'route', onclick:fn}, h('span',{class:'ic'},ic), h('b',{},title), h('p',{},desc), extra||null);
+  const pro=PROMO.url && /^https:\/\//.test(PROMO.url);
+  return [back(),
+    h('h2',{style:'margin-top:8px'},'どの方法で作りますか？'),
+    h('p',{class:'hint'},'どの方法で作っても、あとから同じ画面で情報や指示を足して育てられます。迷ったら「質問に答えて作る」がおすすめです。'),
+    h('div',{class:'routes'},
+      route('💬','質問に答えて作る（おすすめ・約5分）','アプリがチャットで1問ずつ聞きます。最後に、そのまま作るか、AIに1回投げて仕上げてもらうかを選べます。',()=>{ ssSet(KEY_W,null); go('wizard'); }),
+      route('📊','Excelで作る','設計シート（設定・FAQ・用語・確認用の質問）のひな形をExcelで埋めて読み込みます。今あるFAQのExcelやCSVからも始められます。',()=>{ TABLE=null; go('excel'); }),
+      route('📚','NotebookLMで資料を精査して作る','資料をNotebookLMに入れ、食い違い・古い情報・抜けを洗い出してから、ボットの知識に仕上げます。',()=>go('nlmnew')),
+      route('📝','今ある設定文を取り込む','すでに使っているCopilotやGemの指示文を貼り付けて、この画面で育てられるようにします。',()=>go('paste')),
+      h('div',{class:'route locked'}, h('span',{class:'ic'},'🤖'), h('b',{},'AIと対話しながら作る ', h('span',{class:'badge on'},'高機能版')),
+        h('p',{},'AIが面接役になって質問を重ね、用途に合わせて深掘りした設計書を作ります。業界別のひな形や、複数のボットの使い分けの設計も含みます。'),
+        pro?h('a',{class:'btn small', href:PROMO.url, target:'_blank', rel:'noopener noreferrer', style:'align-self:flex-start;text-decoration:none'}, PROMO.label):h('span',{class:'hint', style:'margin:0'},'準備中です')))
+  ];
+}
+
+/* --- 質問ウィザード --- */
+const tplOpts=()=>Object.entries(TPL).map(([k,t])=>[k,`${t.icon} ${t.label}`,t.sub]);
+const WSTEPS=[
+  {k:'target', q:'こんにちは！一緒にチャットボットを作りましょう。\nまず、どのAIで使いますか？', type:'one', opts:()=>TARGETS.map(t=>[t.k,t.n,t.sub])},
+  {k:'tpl', q:'どんな仕事を助けるボットにしますか？　いちばん近いものを選んでください。', type:'one', opts:tplOpts},
+  {k:'name', q:a=>`ボットに名前を付けましょう。${a.target==='copilot'?'（Copilotのエージェントは30文字まで）':''}`, type:'text', def:a=>(TPL[a.tpl]||TPL.free).name, max:30},
+  {k:'detail', q:'もう少し具体的に、どんな質問に答えてほしいですか？\nなければ「スキップ」で大丈夫です。', type:'area', optional:true, ph:'例：経費精算・出張申請・備品の購入について、社内の規程にもとづいて答えてほしい'},
+  {k:'users', q:'誰が使いますか？（いくつでも）', type:'many', opts:()=>Object.entries(USERS).map(([k,v])=>[k,v[0]]), def:()=>['team']},
+  {k:'src', q:'答えのもとにする資料はありますか？（いくつでも）', type:'many', opts:()=>[['file','社内の資料ファイル','Word・PDF・PowerPoint'],['excel','Excelの表','FAQ・一覧表'],['sharepoint','SharePoint・共有フォルダ'],['notebook','NotebookLMのノートブック'],['none','資料はなし','一般的な知識で答える']], def:()=>['file']},
+  {k:'srcNames', q:'資料の名前を1行に1つ書いてください。「：」のあとに中身の説明を書くと、ボットが資料を使い分けやすくなります。（あとから追加・変更できます）', type:'area', optional:true, skip:a=>!(a.src||[]).length||(a.src||[]).includes('none'), ph:'例：\n経費精算マニュアル.pdf：経費精算の手順と締め日\n総務FAQ.xlsx：よくある質問の一覧'},
+  {k:'tone', q:'どんな口調で話してほしいですか？', type:'one', opts:()=>Object.entries(TONES).map(([k,v])=>[k,v[0]])},
+  {k:'style', q:'答え方の好みを選んでください。（いくつでも）', type:'many', opts:()=>Object.entries(STYLES).map(([k,v])=>[k,v[0]]), def:a=>(a.src||[]).length&&!(a.src||[]).includes('none')?['concl','cite']:['concl']},
+  {k:'contact', q:'資料で答えられない質問が来たら、どこに問い合わせるよう案内しますか？', type:'text', optional:true, ph:'例：総務部の窓口（内線1234）'},
+  {k:'ng', q:'してはいけないことを選んでください。（いくつでも）', type:'many', opts:a=>[...((TPL[a.tpl]||TPL.free).ng.map((x,i)=>['t'+i,x])), ...Object.entries(NGS).map(([k,v])=>[k,v[0]])], def:a=>[...((TPL[a.tpl]||TPL.free).ng.map((x,i)=>'t'+i)),'guess']},
+  {k:'ngFree', q:'ほかにも、してほしくないことがあれば書いてください。（1行に1つ）', type:'area', optional:true, ph:'例：社内の人事異動の情報を答えない'},
+  {k:'starters', q:'利用者に最初に見せる質問の例です。直したり、足したりしてください。（1行に1つ）', type:'area', optional:true, def:a=>(TPL[a.tpl]||TPL.free).starters.join('\n')}
+];
+function wState(){ return ssGet(KEY_W,null)||{i:0, a:{}}; }
+function wSteps(a){ return WSTEPS.filter(s=>!s.skip||!s.skip(a)); }
+function wLabel(st, a){
+  const v=a[st.k];
+  if(st.type==='one'){ const o=st.opts(a).find(x=>x[0]===v); return o?o[1]:'—'; }
+  if(st.type==='many'){ const os=st.opts(a); const ls=(v||[]).map(k=>(os.find(x=>x[0]===k)||[])[1]).filter(Boolean); return ls.length?ls.join('、'):'（なし）'; }
+  return v&&String(v).trim()?String(v).trim():'（スキップ）';
+}
+function viewWizard(){
+  const W=wState(); const a=W.a; const steps=wSteps(a); if(W.i>steps.length) W.i=steps.length;
+  const save=()=>ssSet(KEY_W,W);
+  const chat=h('div',{class:'chat'});
+  steps.slice(0,W.i).forEach((st,j)=>{
+    chat.append(h('div',{class:'msg bot'}, typeof st.q==='function'?st.q(a):st.q),
+      h('div',{class:'msgwrap'}, h('div',{class:'msg me'}, wLabel(st,a)), h('button',{class:'btn ghost small', onclick:()=>{ W.i=j; save(); render(); }},'変更する')));
+  });
+  const pct=Math.round(W.i/steps.length*100);
+  const nodes=[back('作り方の選択へ',()=>go('new')), h('div',{class:'progress', 'aria-hidden':'true'}, h('i',{style:`width:${pct}%`})), chat];
+  if(W.i<steps.length){
+    const st=steps[W.i];
+    chat.append(h('div',{class:'msg bot'}, typeof st.q==='function'?st.q(a):st.q));
+    const next=()=>{ W.i++; save(); render(); setTimeout(()=>{ const c=document.querySelector('.composer'); if(c) c.scrollIntoView({block:'nearest'}); },20); };
+    let ctl;
+    if(st.type==='one'){
+      ctl=pills(st.opts(a), a[st.k], v=>{ if(st.k==='tpl' && a.tpl!==v){ delete a.name; delete a.ng; delete a.starters; } a[st.k]=v; next(); });
+    } else if(st.type==='many'){
+      if(a[st.k]==null) a[st.k]=st.def?st.def(a):[];
+      ctl=h('div',{}, pills(st.opts(a), a[st.k], v=>{ a[st.k]=v; save(); }, true),
+        h('div',{class:'row', style:'margin-top:10px'}, h('button',{class:'btn primary', onclick:()=>{ if(st.k==='src'&&(a.src||[]).includes('none')) a.src=['none']; next(); }},'次へ')));
+    } else {
+      const val=a[st.k]!=null?a[st.k]:(st.def?st.def(a):'');
+      const inp=st.type==='area'?h('textarea',{rows:'4', value:val, placeholder:st.ph||''}):h('input',{type:'text', value:val, placeholder:st.ph||'', maxlength:st.max?String(st.max+20):null, style:'width:100%'});
+      const cnt=st.max?h('span',{class:'badge'}, `${clen(val)} / ${st.max}字`):null;
+      inp.addEventListener('input',()=>{ a[st.k]=inp.value; save(); if(cnt){ const n=clen(inp.value); cnt.textContent=`${n} / ${st.max}字`; cnt.className='badge'+(n>st.max?' bad':''); } });
+      if(st.type==='text') inp.addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); go2(); } });
+      const go2=()=>{ a[st.k]=inp.value; if(!st.optional && !inp.value.trim()){ toast('入力してください'); return; } next(); };
+      ctl=h('div',{}, inp, h('div',{class:'row', style:'margin-top:10px'}, h('button',{class:'btn primary', onclick:go2},'次へ'), st.optional?h('button',{class:'btn', onclick:()=>{ a[st.k]=''; next(); }},'スキップ'):null, cnt));
+      setTimeout(()=>inp.focus(),30);
+    }
+    nodes.push(h('div',{class:'composer'}, ctl, W.i>0?h('div',{style:'margin-top:8px'}, h('button',{class:'btn ghost small', onclick:()=>{ W.i--; save(); render(); }},'↑ ひとつ戻る')):null));
+  } else {
+    chat.append(h('div',{class:'msg bot'}, 'おつかれさまでした！　これで設定に必要なことがそろいました。\n次のどちらかを選んでください。'));
+    const st=ui('wizard','polish',()=>({}));
+    const rt=roundTrip(st, {
+      makePrompt:()=>polishPrompt(a),
+      genLabel:'① AIに仕上げてもらう指示文を作る',
+      where:a.target==='gem'?'Gemini':a.target==='copilot'?'Copilot':'AI',
+      onResult:(text,res)=>{
+        const p=parseCanonical(text);
+        const n=[...p.found].filter(k=>SECMAP[k]).length;
+        if(n<3){ res.replaceChildren(h('p',{class:'warn'},'設定の形式を読み取れませんでした。AIの回答を【役割と目的】などの見出しごと、すべて貼り付けてください。')); return; }
+        const b=botFromWizard(a);
+        if(p.name) b.name=p.name.slice(0,60); if(p.desc) b.desc=p.desc.slice(0,1000);
+        for(const sd of SECS) if(p.sec[sd.k].length) b.sec[sd.k]=p.sec[sd.k];
+        if(p.tests.length) b.tests=p.tests.map(t=>({id:uid(), q:t.q, e:t.e, marks:{}}));
+        commit(b,'作成（AIで仕上げ）'); ssSet(KEY_W,null); delete UI.wizard; go('bot',{id:b.id, tab:'grow'}); toast('ボットを作りました。右側から設定文をコピーできます');
+      }
+    });
+    nodes.push(h('div',{class:'composer'},
+      h('div',{class:'row'}, h('button',{class:'btn primary big', onclick:()=>{ const b=botFromWizard(a); commit(b,'作成'); ssSet(KEY_W,null); delete UI.wizard; go('bot',{id:b.id, tab:'grow'}); toast('ボットを作りました。右側から設定文をコピーできます'); }},'このまま作る'),
+        h('span',{class:'hint', style:'margin:0'},'答えた内容から、アプリがすぐに設定文を組み立てます')),
+      h('hr',{style:'border:none;border-top:1px solid var(--line);margin:16px 0'}),
+      h('h3',{style:'margin-bottom:6px'},'または、AIに仕上げてもらう（より自然な文章に）'),
+      h('p',{class:'hint'},'指示文をコピーしてAIに貼り付け、返ってきた回答を下に貼り戻すと、ボットができあがります。'),
+      rt,
+      h('div',{style:'margin-top:8px'}, h('button',{class:'btn ghost small', onclick:()=>{ W.i--; save(); render(); }},'↑ ひとつ戻る'))));
+  }
+  return nodes;
+}
+function wNg(a){
+  const t=TPL[a.tpl]||TPL.free; const out=[];
+  for(const k of (a.ng||[])){ if(/^t\d+$/.test(k)){ const x=t.ng[Number(k.slice(1))]; if(x) out.push(x); } else if(NGS[k]) out.push(NGS[k][1]); }
+  return dedupe([...out, ...lines(a.ngFree)]);
+}
+function botFromWizard(a){
+  const t=TPL[a.tpl]||TPL.free;
+  const b=blankBot({name:String(a.name||t.name).trim().slice(0,60)||t.name, target:a.target||'copilot', tpl:a.tpl||'free', route:'wizard'});
+  const s=b.sec;
+  s.role=[...t.role]; if(a.detail&&a.detail.trim()) s.role.push(`特に、次のような質問に対応します：${lines(a.detail).join('、')}`);
+  s.users=(a.users||[]).map(k=>USERS[k]&&USERS[k][1]).filter(Boolean);
+  s.tone=[TONES[a.tone||t.tone||'polite'][1]];
+  s.answer=dedupe([...(a.style||[]).map(k=>STYLES[k]&&STYLES[k][1]), ...t.answer]);
+  s.rules=[...t.rules];
+  s.ng=wNg(a);
+  s.unknown=[...t.unknown]; if(a.contact&&a.contact.trim()) s.unknown.push(`わからないときや個別の事情があるときは、「${a.contact.trim()}」に問い合わせるよう案内する`);
+  s.starters=lines(a.starters!=null?a.starters:t.starters.join('\n'));
+  const types=(a.src||[]).filter(x=>x!=='none');
+  b.sources=lines(a.srcNames).map(x=>{ const g=guessSource(x); if(g.kind==='file' && types.length===1 && types[0]!=='file') g.kind=types[0]; return g; });
+  b.tests=[...t.tests, GENERIC_TEST].map(([q,e])=>({id:uid(), q, e, marks:{}}));
+  b.desc=defaultDesc(b);
+  return b;
+}
+function polishPrompt(a){
+  const t=TPL[a.tpl]||TPL.free; const tg=TARGETS.find(x=>x.k===a.target)||TARGETS[0];
+  const src=lines(a.srcNames);
+  const L=['# 依頼', `社内で使うチャットボット（${tg.n}の${tg.sub}）の設定を作ります。下の「決めたこと」をもとに、チャットボットの設定を、指定の形式で書いてください。`, '',
+    '# 決めたこと',
+    `- 用途：${t.label}（${t.sub}）`, `- 名前：${a.name||t.name}`,
+    a.detail&&a.detail.trim()?`- 対応してほしい質問：${lines(a.detail).join('、')}`:null,
+    `- 使う人：${(a.users||[]).map(k=>USERS[k]&&USERS[k][0]).filter(Boolean).join('、')||'指定なし'}`,
+    `- 答えのもとにする資料：${(a.src||[]).includes('none')?'なし（一般的な知識で答える）':(src.length?src.join('、'):'あり（名前は未定）')}`,
+    `- 口調：${(TONES[a.tone||t.tone||'polite']||TONES.polite)[0]}`,
+    `- 答え方の好み：${(a.style||[]).map(k=>STYLES[k]&&STYLES[k][0]).filter(Boolean).join('、')||'指定なし'}`,
+    a.contact&&a.contact.trim()?`- 答えられないときの案内先：${a.contact.trim()}`:null,
+    `- してはいけないこと：${wNg(a).join('／')||'指定なし'}`,
+    `- 最初に表示する質問例：${lines(a.starters!=null?a.starters:t.starters.join('\n')).join('／')||'おまかせ'}`,
+    '', '# 書き方のルール',
+    '- 各項目は「- 」で始まる短い文を、1行に1つ書く（1行に1つの指示だけ）',
+    '- 「適切に」「うまく」などのあいまいな言葉は使わず、具体的な行動で書く',
+    '- できるだけ「〜する」という形で書く（禁止したいことは「してはいけないこと」にまとめる）',
+    '- 決めたことにない事実（締め切り・金額・部署名など）は付け足さない',
+    '- 【名前】は30文字以内、【説明】は利用者向けの紹介文を1〜2文で書く',
+    '- 【回答例】は「Q：… ／ A：…」の形で2〜3個。事実が必要なところは【要確認】と書く',
+    '- 【確認用の質問】は、ボットが正しく動くか確かめる質問を「質問 ／ 期待する答えのポイント」の形で4〜5個（資料にない質問と、答えてはいけない質問を1つずつ含める）',
+    '', '# 出力形式（この形式だけを出力してください。前置きや説明は不要です）', SKELETON];
+  return L.filter(x=>x!=null).join('\n');
+}
+
+/* --- AIとのやり取り（指示文を作る→AIに貼る→回答を貼り戻す） --- */
+function roundTrip(st, opt){
+  const promptTA=h('textarea',{class:'mono', rows:'8', readonly:true, 'aria-label':'AIへの指示文'}); promptTA.value=st.prompt||'';
+  const badge=h('span',{class:'badge'});
+  const showBadge=()=>{ badge.textContent=MS.on?`伏せ字 ${(st.map||[]).length}件`:'伏せ字オフ'; badge.className='badge'+((st.map||[]).length?' on':''); };
+  const ansTA=h('textarea',{rows:'6', placeholder:opt.resultPh||'AIの回答をここに貼り付け', oninput:e=>{ st.ans=e.target.value; }}); ansTA.value=st.ans||'';
+  const res=h('div',{});
+  const step2=h('div',{hidden:!st.prompt},
+    promptTA,
+    h('div',{class:'row', style:'margin:6px 0 12px'}, h('button',{class:'btn primary', onclick:()=>copyText(promptTA.value, `コピーしました。${opt.where||'AI'}に貼り付けて送信してください`)},'指示文をコピー'), badge),
+    h('div',{class:'field'}, h('span',{},`② ${opt.where||'AI'}に貼り付けて送信 → ③ 返ってきた回答をここに貼り付け`), ansTA),
+    h('div',{class:'row'}, h('button',{class:'btn primary', onclick:()=>{ if(!ansTA.value.trim()){ toast('AIの回答を貼り付けてください'); return; } opt.onResult(unmask(ansTA.value, st.map), res, st); }}, opt.takeLabel||'③ 回答を取り込む'),
+      (st.map||[]).length?h('span',{class:'hint', style:'margin:0'},'伏せ字は自動で元に戻して取り込みます'):null),
+    res);
+  if(st.prompt) showBadge();
+  return h('div',{},
+    h('div',{class:'row'}, h('button',{class:'btn'+(st.prompt?'':' primary'), onclick:()=>{ const p=opt.makePrompt(); if(!p) return; const m=applyMask(p, MS); st.prompt=m.text; st.map=m.map; promptTA.value=m.text; showBadge(); step2.hidden=false; toast('指示文を作りました'); }}, st.prompt?'指示文を作り直す':(opt.genLabel||'① AIへの指示文を作る'))),
+    step2);
+}
+
+/* --- Excelで作る --- */
+function viewExcelNew(){
+  const st=ui('excelnew','f',()=>({target:'copilot', tpl:'faq', name:''}));
+  const fileIn=h('input',{type:'file', hidden:true, accept:'.xlsx,.xlsm,.csv,.tsv', onchange:e=>{ const f=e.target.files[0]; e.target.value=''; if(f) handleNewTable(f); }});
+  const box=h('div',{});
+  if(TABLE && !isDesign(TABLE)){
+    if(!st.name) st.name=TABLE.name.replace(/\.[^.]+$/,'').slice(0,30)+'ボット';
+    box.append(h('section',{class:'card'},
+      h('h3',{style:'margin-bottom:6px'},`「${TABLE.name}」を答えのもとにするボットを作ります`),
+      h('p',{class:'hint'},'設計シートではないため、FAQなどの表として扱います。ボットの基本だけ決めてください。表の中身は保存せず、ファイル名と列の構成だけを記録します。'),
+      h('div',{class:'field'}, h('span',{},'使うAI'), pills(TARGETS.map(t=>[t.k,t.n,t.sub]), st.target, v=>{ st.target=v; })),
+      h('div',{class:'field'}, h('span',{},'用途'), pills(tplOpts(), st.tpl, v=>{ st.tpl=v; })),
+      h('label',{class:'field'}, h('span',{},'名前'), h('input',{type:'text', value:st.name, maxlength:'60', oninput:e=>{ st.name=e.target.value; }})),
+      h('button',{class:'btn primary', onclick:()=>{ const b=fromTemplate(st.tpl, st.target, st.name.trim()||undefined, 'excel'); commit(b,'作成（Excelの表から）'); delete UI.excelnew; go('bot',{id:b.id, tab:'source'}); toast('作りました。表の点検結果を確認して「資料として登録」してください'); }},'作って、表の点検へ進む')));
+  }
+  return [back('作り方の選択へ',()=>{ TABLE=null; go('new'); }),
+    h('h2',{style:'margin-top:8px'},'📊 Excelで作る'),
+    h('section',{class:'card'}, h('h3',{style:'margin-bottom:8px'},'1. ひな形をダウンロードして書き込む'),
+      h('p',{class:'hint'},'「設定」「FAQ」「用語」「確認用の質問」のシートがあるExcelです。サンプル（架空の総務窓口）を書き換えて使ってください。部署のメンバーで分担して書くこともできます。'),
+      h('button',{class:'btn primary', onclick:()=>{ downloadBlob('チャットボット設計シート.xlsx', makeXlsx(designSheets(null))); toast('ダウンロードしました'); }},'⬇ 設計シート（ひな形）をダウンロード')),
+    h('section',{class:'card'}, h('h3',{style:'margin-bottom:8px'},'2. 書き終わったExcelを読み込む'),
+      h('div',{class:'drop'}, '設計シート、または今あるFAQのExcel（.xlsx）・CSVを、ページのどこかにドラッグ＆ドロップ',
+        h('div',{style:'margin-top:8px'}, h('button',{class:'btn', onclick:()=>fileIn.click()},'ファイルを選ぶ'), fileIn)),
+      h('p',{class:'hint', style:'margin-top:8px'},'🔒 ファイルはこのページの中だけで読み取ります。どこにも送信されません。')),
+    box];
+}
+async function handleNewTable(f){
+  try{ TABLE=await loadTable(f); }catch(err){ ask(`${f.name}：${err.message}`,{noCancel:true}); return; }
+  if(isDesign(TABLE)){
+    const d=readDesign(TABLE);
+    const b=blankBot({name:d.name||'新しいボット', target:d.target||'copilot', tpl:'free', route:'excel'});
+    b.sec=d.sec; b.sec.know=dedupe([...b.sec.know, ...d.know]); b.desc=d.desc||defaultDesc(b); b.sources=d.sources;
+    b.tests=d.tests.map(t=>({id:uid(), q:t.q, e:t.e, marks:{}}));
+    commit(b,'作成（Excelの設計シートから）');
+    const faq=TABLE.sheets.find(s=>s.name==='FAQ');
+    if(faq && tableInfo(faq).data.length){ TABLE.si=TABLE.sheets.indexOf(faq); go('bot',{id:b.id, tab:'source'}); toast('設計シートから作りました。FAQシートの点検結果も確認できます'); }
+    else { TABLE=null; go('bot',{id:b.id, tab:'grow'}); toast('設計シートから作りました'); }
+  } else { render(); }
+}
+
+/* --- 今ある設定文を取り込む --- */
+function viewPasteNew(){
+  const st=ui('paste','f',()=>({text:'', target:'copilot', rt:{}}));
+  const res=h('div',{});
+  const create=(p, note)=>{
+    const b=blankBot({name:p.name||'取り込んだボット', target:p.target||st.target, route:'paste'});
+    b.sec=p.sec; b.desc=p.desc||defaultDesc(b); b.sources=p.sources; b.tests=p.tests.map(t=>({id:uid(), q:t.q, e:t.e, marks:{}}));
+    if(!b.tests.length) b.tests=[GENERIC_TEST].map(([q,e])=>({id:uid(), q, e, marks:{}}));
+    commit(b,note); delete UI.paste; go('bot',{id:b.id, tab:'grow'}); toast('取り込みました');
+  };
+  const orgBox=h('div',{hidden:true}, h('p',{class:'warn'},'見出しが見つからず、項目に分けられませんでした。AIに整理してもらいましょう。'),
+    roundTrip(st.rt,{ makePrompt:()=>['# 依頼','下の「今の設定文」は、チャットボット（AIアシスタント）に設定している指示です。内容を変えずに、指定の形式に分けて整理してください。','','# ルール','- 元の内容を削ったり、新しい内容を付け足したりしない','- 各項目は「- 」で始まる短い文を1行に1つ','- 当てはまる内容がない項目は「- （なし）」と書く','- 【確認用の質問】は、この設定で正しく動くか確かめる質問を「質問 ／ 期待する答えのポイント」の形で3つ考える','','# 出力形式（この形式だけを出力）',SKELETON,'','# 今の設定文',st.text].join('\n'),
+      onResult:(text,r)=>{ const p=parseCanonical(text); if([...p.found].filter(k=>SECMAP[k]).length<2){ r.replaceChildren(h('p',{class:'warn'},'形式を読み取れませんでした。AIの回答を見出しごと貼り付けてください。')); return; } create(p,'作成（設定文を取り込み・AIで整理）'); } }));
+  return [back('作り方の選択へ',()=>go('new')),
+    h('h2',{style:'margin-top:8px'},'📝 今ある設定文を取り込む'),
+    h('section',{class:'card'},
+      h('div',{class:'field'}, h('span',{},'どのAIで使っている設定ですか？'), pills(TARGETS.map(t=>[t.k,t.n,t.sub]), st.target, v=>{ st.target=v; })),
+      h('label',{class:'field'}, h('span',{},'CopilotやGemの「指示」欄の文章を、そのまま貼り付けてください'), h('textarea',{rows:'12', value:st.text, placeholder:'# 役割\nあなたは「総務なんでも窓口」です。\n# 答え方\n- 最初に結論を答える\n…', oninput:e=>{ st.text=e.target.value; }})),
+      h('div',{class:'row'}, h('button',{class:'btn primary', onclick:()=>{
+        if(!st.text.trim()){ toast('設定文を貼り付けてください'); return; }
+        const p=parseCanonical(st.text);
+        if([...p.found].filter(k=>SECMAP[k]).length>=2){ create(p,'作成（設定文を取り込み）'); return; }
+        orgBox.hidden=false; res.replaceChildren();
+      }},'取り込む')),
+      res, orgBox)];
+}
+
+/* --- NotebookLMで作る --- */
+function viewNlmNew(){
+  const st=ui('nlmnew','f',()=>({target:'gem', tpl:'manual', name:'', nb:''}));
+  return [back('作り方の選択へ',()=>go('new')),
+    h('h2',{style:'margin-top:8px'},'📚 NotebookLMで資料を精査して作る'),
+    h('section',{class:'card'},
+      h('p',{class:'hint'},'まずボットの基本だけ決めます。そのあと、NotebookLMに貼る「精査用の質問」と、ボットへの移し方を順番に案内します。'),
+      h('div',{class:'field'}, h('span',{},'最終的に使うAI'), pills(TARGETS.map(t=>[t.k,t.n,t.sub]), st.target, v=>{ st.target=v; })),
+      h('p',{class:'note'},'Gemの場合は、NotebookLMのノートブックをGemの「知識」に追加できます（Googleのプランや管理者の設定によっては使えないことがあります）。Copilotの場合は、精査した内容を「知っておくこと」に取り込むか、資料を整えてからナレッジに入れます。'),
+      h('div',{class:'field'}, h('span',{},'用途'), pills(tplOpts(), st.tpl, v=>{ st.tpl=v; })),
+      h('label',{class:'field'}, h('span',{},'ボットの名前'), h('input',{type:'text', value:st.name, maxlength:'60', placeholder:(TPL[st.tpl]||TPL.free).name, oninput:e=>{ st.name=e.target.value; }})),
+      h('label',{class:'field'}, h('span',{},'NotebookLMのノートブックの名前（任意）'), h('input',{type:'text', value:st.nb, maxlength:'100', placeholder:'例：総務規程ノート', oninput:e=>{ st.nb=e.target.value; }})),
+      h('button',{class:'btn primary', onclick:()=>{
+        const b=fromTemplate(st.tpl, st.target, st.name.trim()||undefined, 'nlm');
+        if(st.nb.trim()) b.sources.push({...guessSource(st.nb.trim()), kind:'notebook', note:'精査済みの社内資料'});
+        commit(b,'作成（NotebookLMルート）'); delete UI.nlmnew; go('bot',{id:b.id, tab:'nlm'});
+      }},'作って、NotebookLMの手順へ進む'))];
+}
+
+/* --- ボットの画面 --- */
+const BTABS=[['grow','🌱 育てる'],['source','📊 資料・Excel'],['nlm','📚 NotebookLM'],['test','✅ 確認テスト'],['hist','🕘 履歴']];
+function viewBot(b){
+  const tab=VIEW.tab||'grow';
+  const left=h('div',{}), right=h('div',{class:'outcol'});
+  const fill={grow:tabGrow, source:tabSource, nlm:tabNlm, test:tabTest, hist:tabHist}[tab]||tabGrow;
+  left.append(...[fill(b)].flat().filter(Boolean));
+  right.append(outPanel(b));
+  return [back(),
+    h('div',{class:'bothead'},
+      h('span',{style:'font-size:24px'}, (TPL[b.tpl]||TPL.free).icon), h('h2',{}, b.name),
+      h('span',{class:'badge on'}, `第${b.version}版`), h('span',{class:'muted', style:'font-size:12.5px'}, `更新 ${fmtDate(b.updatedAt)}`),
+      h('span',{class:'grow'}),
+      h('button',{class:'btn small', onclick:()=>editMeta(b)},'✎ 名前・説明'),
+      h('button',{class:'btn small', onclick:()=>{ downloadBlob(`${safeName(b.name)}_設計シート.xlsx`, makeXlsx(designSheets(b))); toast('Excelに書き出しました。編集したら「資料・Excel」タブから読み込めます'); }},'⬇ Excelに書き出す'),
+      h('button',{class:'btn small', onclick:()=>{ const c=normalizeBot(JSON.parse(JSON.stringify(b))); c.id=uid(); c.name=(b.name+'のコピー').slice(0,60); c.version=0; c.history=[]; c.exported={}; c.createdAt=Date.now(); commit(c,`「${b.name}」から複製`); go('bot',{id:c.id, tab:'grow'}); toast('複製しました'); }},'複製'),
+      h('button',{class:'btn small danger', onclick:async()=>{ if(!await ask(`「${b.name}」を削除しますか？\n履歴も含めて消え、元に戻せません。`,{ok:'削除する', danger:true})) return; DB.bots=DB.bots.filter(x=>x!==b); saveDB(); go('home'); toast('削除しました'); }},'削除')),
+    h('div',{class:'tabs', role:'tablist'}, ...BTABS.map(([k,l])=>h('button',{class:'tab', role:'tab', 'aria-selected':String(tab===k), onclick:()=>{ VIEW.tab=k; render(); }}, l))),
+    h('div',{class:'detail'}, left, right)];
+}
+const safeName=s=>String(s).replace(/[\\/:*?"<>|]/g,'_').slice(0,40);
+async function editMeta(b){
+  let name=b.name, desc=b.desc;
+  const ni=h('input',{type:'text', value:name, maxlength:'60', style:'width:100%'}), di=h('textarea',{rows:'4', value:desc, maxlength:'1000'});
+  const nc=h('span',{class:'badge'}), dc=h('span',{class:'badge'});
+  const upd=()=>{ const n=clen(ni.value), d=clen(di.value); nc.textContent=`${n} / 30字（Copilot）`; nc.className='badge'+(n>30?' bad':''); dc.textContent=`${d} / 1,000字`; dc.className='badge'+(d>1000?' bad':''); };
+  ni.addEventListener('input',upd); di.addEventListener('input',upd); upd();
+  modal(close=>[h('h2',{},'名前と説明'),
+    h('label',{class:'field'}, h('span',{},'名前 ', nc), ni),
+    h('label',{class:'field'}, h('span',{},'説明（利用者に表示される紹介文） ', dc), di),
+    h('button',{class:'btn small', onclick:()=>{ di.value=defaultDesc(b); upd(); }},'役割と質問例から作り直す'),
+    h('div',{class:'row', style:'justify-content:flex-end;margin-top:14px'}, h('button',{class:'btn', onclick:close},'キャンセル'),
+      h('button',{class:'btn primary', onclick:()=>{ const n=ni.value.trim(); if(!n){ toast('名前を入れてください'); return; } if(n===b.name && di.value===b.desc){ close(); return; } b.name=n; b.desc=di.value.trim(); commit(b,'名前・説明を変更'); close(); render(); }},'保存'))]);
+}
+
+/* 育てる */
+function tabGrow(b){
+  const q=ui(b.id,'quick',()=>({type:'know', text:''}));
+  const ADD=[['know','情報','知っておくこと'],['rules','指示','必ず守ること'],['answer','答え方',''],['ng','禁止','してはいけないこと'],['unknown','わからないとき',''],['tone','口調',''],['examples','回答例',''],['starters','質問例','']];
+  const ta=h('textarea',{rows:'2', value:q.text, placeholder:SECMAP[q.type].ph+'（複数行で貼ると1行ずつ追加）', oninput:e=>{ q.text=e.target.value; warn.textContent=maskWarn(q.text); warn.hidden=!warn.textContent; }});
+  const warn=h('p',{class:'warn', hidden:true});
+  const add=()=>{
+    const items=q.type==='examples'?[q.text.trim()].filter(Boolean):lines(q.text);
+    if(!items.length){ toast('追加する内容を書いてください'); return; }
+    const arr=b.sec[q.type]; let n=0; for(const x of items){ const v=x.slice(0,3000); if(!arr.includes(v)){ arr.push(v); n++; } }
+    if(!n){ toast('同じ内容がすでにあります'); return; }
+    q.text=''; commit(b, `「${SECMAP[q.type].n}」に${n}件追加`); UI[b.id].justAdded=q.type; render(); toast(`「${SECMAP[q.type].n}」に追加しました（第${b.version}版）`);
+  };
+  ta.addEventListener('keydown',e=>{ if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); add(); } });
+  const present=new Set([...b.sec.answer,...b.sec.rules,...b.sec.ng].map(normTx));
+  const quick=QUICK.filter(([k,t])=>!present.has(normTx(t)));
+  const mode=ui(b.id,'improveMode',()=>({m:'fix'}));
+  return [
+    h('section',{class:'card'},
+      h('div',{class:'cardhead'}, h('h3',{},'＋ 情報や指示を追加する'), h('span',{class:'hint', style:'margin:0'},'使いながら気づいたことを、1行ずつ足していけます')),
+      h('div',{class:'pills', style:'margin-bottom:8px'}, ...ADD.map(([k,l,sub])=>h('button',{type:'button', class:'pill', 'aria-pressed':String(q.type===k), onclick:()=>{ q.type=k; render(); }}, l, sub?h('small',{},sub):null))),
+      ta, warn,
+      h('div',{class:'row', style:'margin-top:8px'}, h('button',{class:'btn primary', onclick:add},`「${SECMAP[q.type].n}」に追加`), h('span',{class:'hint', style:'margin:0'},'Ctrl＋Enterでも追加できます')),
+      quick.length?h('div',{}, h('p',{class:'hint', style:'margin:12px 0 0'},'よく使う指示（押すと追加）'), h('div',{class:'quick'}, ...quick.map(([k,t])=>h('button',{type:'button', onclick:()=>{ b.sec[k].push(t); commit(b,`「${SECMAP[k].n}」に追加`); render(); toast('追加しました'); }}, '＋ '+t)))):null),
+    h('section',{class:'card'},
+      h('div',{class:'cardhead'}, h('h3',{},'🔧 使ってみて直す'), h('span',{class:'hint', style:'margin:0'},'AIに改善案を出してもらい、選んで反映します')),
+      h('div',{class:'subtabs'},
+        h('button',{class:'btn small'+(mode.m==='fix'?' primary':''), onclick:()=>{ mode.m='fix'; render(); }},'うまくいかなかった会話から直す'),
+        h('button',{class:'btn small'+(mode.m==='review'?' primary':''), onclick:()=>{ mode.m='review'; render(); }},'設定全体を点検してもらう')),
+      mode.m==='fix'?fixPanel(b):reviewPanel(b)),
+    h('h3',{style:'margin:18px 0 0'},'今の設定（押すと開きます）'),
+    ...secEditor(b)
+  ];
+}
+const ISSUES=[['wrong','間違ったことを答えた'],['made','資料にないことを答えた（でっち上げ）'],['long','長すぎる・回りくどい'],['short','短すぎる・説明が足りない'],['ask','聞き返してほしかった'],['tone','口調が合わない'],['src','資料を見ていない・根拠がない'],['refuse','答えられるはずなのに断った'],['format','形式が使いにくい（表・箇条書きなど）']];
+function fixPanel(b){
+  const st=ui(b.id,'fix',()=>({conv:'', issues:[], want:'', prompt:'', map:[], ans:''}));
+  return h('div',{},
+    h('label',{class:'field'}, h('span',{},'うまくいかなかった会話（質問とボットの回答）を貼り付け'), h('textarea',{rows:'5', value:st.conv, placeholder:'利用者：経費精算の締め日は？\nボット：毎月末日です。\n（本当は20日）', oninput:e=>{ st.conv=e.target.value; }})),
+    h('div',{class:'field'}, h('span',{},'困ったこと（いくつでも）'), pills(ISSUES, st.issues, v=>{ st.issues=v; }, true)),
+    h('label',{class:'field'}, h('span',{},'本当はこう答えてほしかった（任意）'), h('textarea',{rows:'2', value:st.want, placeholder:'例：20日と答えて、経費精算マニュアルの名前を示してほしかった', oninput:e=>{ st.want=e.target.value; }})),
+    roundTrip(st,{ where:'AI', genLabel:'① 改善案を聞く指示文を作る',
+      makePrompt:()=>{ if(!st.conv.trim()){ toast('会話を貼り付けてください'); return null; } return improvePrompt(b,'fix',st); },
+      onResult:(text,res)=>showProposals(b,text,res,st,'会話から改善') }));
+}
+function reviewPanel(b){
+  const st=ui(b.id,'review',()=>({prompt:'', map:[], ans:''}));
+  return h('div',{},
+    h('p',{class:'hint'},'指示どうしの矛盾、あいまいな指示、足りなそうな情報などをAIに点検してもらいます。'),
+    roundTrip(st,{ where:'AI', genLabel:'① 点検してもらう指示文を作る', makePrompt:()=>improvePrompt(b,'review'), onResult:(text,res)=>showProposals(b,text,res,st,'AIの点検で改善') }));
+}
+const PROP_FORMAT=['# 出力形式（この形式の行だけを出力してください。前置きは不要です）',
+  '【追加】項目名：追加する1文',
+  '【変更】項目名：今の文 → 新しい文',
+  '【削除】項目名：削除する文',
+  '【資料】必要な資料・情報：設定の文章だけでは直せない場合に、足りない資料や情報を書く',
+  '','- 項目名は次のどれか：'+SECS.map(s=>s.n).join('／')+'／確認用の質問',
+  '- 【変更】【削除】の「今の文」は、今の設定の文をそのまま写す',
+  '- 1つの行に1つの提案だけを書く。提案は多くても6つまで、効果が大きい順に並べる',
+  '- 確認用の質問を追加するときは「質問 ／ 期待する答えのポイント」の形で書く'];
+function improvePrompt(b, mode, st){
+  const L=['# 依頼'];
+  if(mode==='fix'){
+    L.push(`私が作ったチャットボット（${TNAME(b.target)}）が、下の会話でうまく答えられませんでした。設定のどこを直せばよいか、提案してください。`, '', '# 困ったこと');
+    const is=(st.issues||[]).map(k=>(ISSUES.find(x=>x[0]===k)||[])[1]).filter(Boolean);
+    L.push(...(is.length?is:['（下の会話から判断してください）']).map(x=>'- '+x));
+    if(st.want.trim()) L.push('', '# 本当はこう答えてほしかった', st.want.trim());
+    L.push('', '# 会話', st.conv.trim());
+  } else {
+    L.push(`私が作ったチャットボット（${TNAME(b.target)}）の設定を点検して、改善案を出してください。`, '', '# 点検してほしいこと',
+      '- 指示どうしの矛盾', '- あいまいで、AIが迷いそうな指示（「適切に」「うまく」など）', '- 利用者がよく聞きそうなのに、設定や資料で答えられなさそうなこと',
+      '- 重複している指示、長すぎて削ったほうがよい指示', '- 「〜しない」だけの指示で、「〜する」の形に言い換えたほうが伝わるもの');
+  }
+  L.push('', '# 今の設定', canonical(b,{desc:false}), '', ...PROP_FORMAT);
+  return L.join('\n');
+}
+function showProposals(b, text, res, st, note){
+  const {out, notes}=parseProposals(text);
+  if(!out.length && !notes.length){ res.replaceChildren(h('p',{class:'warn'},'提案を読み取れませんでした。【追加】【変更】【削除】で始まる行を含めて貼り付けてください。')); return; }
+  const sel=out.map(()=>true);
+  const opc={追加:'good',変更:'on',削除:'bad'};
+  res.replaceChildren(h('div',{style:'margin-top:12px'},
+    h('b',{},`AIからの提案（${out.length}件）`),
+    ...out.map((p,i)=>h('label',{class:'prop'}, h('input',{type:'checkbox', checked:true, onchange:e=>{ sel[i]=e.target.checked; }}),
+      h('span',{class:'op badge '+opc[p.op]}, p.op), h('span',{class:'tx'}, h('span',{class:'muted'}, secName(p.key)+'：'), p.op==='変更'?[h('s',{class:'muted'}, p.from),' → ',p.to]:p.text))),
+    notes.length?h('div',{class:'note'}, h('b',{},'設定以外のアドバイス（資料など）'), h('ul',{style:'margin:4px 0 0;padding-left:20px'}, ...notes.map(n=>h('li',{},n)))):null,
+    out.length?h('div',{class:'row', style:'margin-top:10px'}, h('button',{class:'btn primary', onclick:()=>{
+      let n=0; out.forEach((p,i)=>{ if(sel[i] && applyProposal(b,p)) n++; });
+      if(!n){ toast('反映する提案が選ばれていません'); return; }
+      commit(b, `${note}（${n}件）`); st.prompt=''; st.ans=''; st.map=[]; if(st.conv!=null){ st.conv=''; st.issues=[]; st.want=''; }
+      render(); toast(`${n}件を反映しました（第${b.version}版）。右側から貼り直してください`);
+    }},'選んだ提案を反映する')):null));
+}
+function secEditor(b){
+  const just=UI[b.id]&&UI[b.id].justAdded; if(UI[b.id]) UI[b.id].justAdded=null;
+  return SECS.map(sd=>{
+    const arr=b.sec[sd.k];
+    const det=h('details',{class:'sec', open:(arr.length&&['role','know','answer','rules','ng'].includes(sd.k))||just===sd.k?true:null},
+      h('summary',{}, h('h3',{}, sd.n), h('span',{class:'badge'}, arr.length), h('span',{class:'hint'}, sd.hint)),
+      h('div',{class:'body'},
+        arr.length?h('div',{class:'items'}, ...arr.map((x,i)=>itemRow(b,sd,i,just===sd.k&&i===arr.length-1))):h('p',{class:'hint'},'まだありません'),
+        inlineAdd(b,sd)));
+    return det;
+  });
+}
+function itemRow(b, sd, i, isNew){
+  const arr=b.sec[sd.k]; const row=h('div',{class:'item'+(isNew?' new':'')});
+  const view=()=>{ row.replaceChildren(h('span',{class:'tx'}, arr[i]),
+    i>0?h('button',{class:'btn ghost small', title:'上へ', 'aria-label':'上へ', onclick:()=>{ [arr[i-1],arr[i]]=[arr[i],arr[i-1]]; commit(b,`「${sd.n}」の順番を変更`); render(); }},'↑'):null,
+    h('button',{class:'btn ghost small', title:'編集', 'aria-label':'編集', onclick:edit},'✎'),
+    h('button',{class:'btn ghost small danger', title:'削除', 'aria-label':'削除', onclick:()=>{ arr.splice(i,1); commit(b,`「${sd.n}」から削除`); render(); toast('削除しました（履歴から戻せます）'); }},'✕')); };
+  const edit=()=>{ const ta=h('textarea',{rows:'2', value:arr[i]});
+    row.replaceChildren(h('div',{style:'flex:1'}, ta, h('div',{class:'row', style:'margin-top:6px'},
+      h('button',{class:'btn small primary', onclick:()=>{ const v=ta.value.trim(); if(!v){ toast('空にはできません。削除は✕を押してください'); return; } if(v!==arr[i]){ arr[i]=v.slice(0,3000); commit(b,`「${sd.n}」を編集`); render(); } else view(); }},'保存'),
+      h('button',{class:'btn small', onclick:view},'やめる'))));
+    setTimeout(()=>ta.focus(),20); };
+  view(); return row;
+}
+function inlineAdd(b, sd){
+  const inp=h('input',{type:'text', placeholder:sd.ph, style:'flex:1'});
+  const add=()=>{ const v=inp.value.trim(); if(!v) return; if(b.sec[sd.k].includes(v)){ toast('同じ内容がすでにあります'); return; } b.sec[sd.k].push(v.slice(0,3000)); commit(b,`「${sd.n}」に追加`); UI[b.id]=UI[b.id]||{}; UI[b.id].justAdded=sd.k; render(); };
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); add(); } });
+  return h('div',{class:'row', style:'margin-top:8px'}, inp, h('button',{class:'btn small', onclick:add},'追加'));
+}
+
+/* 資料・Excel */
+function tabSource(b){
+  const f=ui(b.id,'srcform',()=>({kind:'file', name:'', note:''}));
+  const fileIn=h('input',{type:'file', hidden:true, accept:'.xlsx,.xlsm,.csv,.tsv', onchange:async e=>{ const fl=e.target.files[0]; e.target.value=''; if(fl) await loadIntoBot(fl); }});
+  return [
+    h('section',{class:'card'},
+      h('div',{class:'cardhead'}, h('h3',{},'参照する資料'), h('span',{class:'hint', style:'margin:0'},'CopilotのナレッジやGemの知識に入れる資料の名前と中身の説明')),
+      b.sources.length?h('div',{class:'items'}, ...b.sources.map((s,i)=>h('div',{class:'item'},
+        h('span',{class:'badge', style:'flex:none'}, KIND(s.kind)),
+        h('span',{class:'tx'}, h('b',{}, s.name), s.sheet?`（${s.sheet}シート${s.rows?`・${s.rows}件`:''}）`:'', s.note?h('span',{class:'muted'}, '　'+s.note):null,
+          s.qCol?h('div',{class:'muted', style:'font-size:12.5px'}, `質問「${s.qCol}」→ 答え「${s.aCol}」${s.cCol?`・問い合わせ先「${s.cCol}」`:''}`):null),
+        h('button',{class:'btn ghost small', 'aria-label':'説明を編集', onclick:async()=>{ const v=await askText('資料の説明', s.note, {hint:'どんなことが書いてある資料か（例：経費精算の手順と締め日）。ボットが資料を使い分けるのに役立ちます', max:500}); if(v==null) return; s.note=v.trim(); commit(b,`資料「${s.name}」の説明を変更`); render(); }},'✎'),
+        h('button',{class:'btn ghost small danger', 'aria-label':'削除', onclick:()=>{ b.sources.splice(i,1); commit(b,`資料「${s.name}」を外す`); render(); }},'✕')))):h('p',{class:'hint'},'まだ資料が登録されていません。資料がなくても使えますが、資料があると答えの正確さが上がります。'),
+      h('div',{class:'row', style:'margin-top:10px'},
+        h('select',{'aria-label':'資料の種類', onchange:e=>{ f.kind=e.target.value; }}, ...KINDS.map(([k,l])=>h('option',{value:k, selected:f.kind===k}, l))),
+        h('input',{type:'text', placeholder:'資料の名前（例：出張規程.pdf）', value:f.name, maxlength:'200', style:'flex:1 1 180px', oninput:e=>{ f.name=e.target.value; }}),
+        h('input',{type:'text', placeholder:'中身の説明（任意）', value:f.note, maxlength:'500', style:'flex:1 1 180px', oninput:e=>{ f.note=e.target.value; }}),
+        h('button',{class:'btn', onclick:()=>{ if(!f.name.trim()){ toast('資料の名前を入れてください'); return; } b.sources.push({...guessSource(f.name.trim()), kind:f.kind, note:f.note.trim()}); commit(b,`資料「${f.name.trim()}」を追加`); f.name=''; f.note=''; render(); }},'追加')),
+      h('p',{class:'note'},'ここには資料の「名前と説明」だけを記録します。資料のファイルそのものは、CopilotやGemの画面で追加してください（右側の「ナレッジ」「知識」の案内を参照）。')),
+    h('section',{class:'card'},
+      h('h3',{style:'margin-bottom:8px'},'📊 Excelの表を点検して登録する'),
+      h('p',{class:'hint'},'FAQなどの表を読み込むと、空欄・重複・古い日付・個人の連絡先などを点検し、ボットが表を正しく使えるような指示を自動で作ります。設計シート（このアプリのExcel）を読み込むと、設定を置き換えられます。'),
+      h('div',{class:'drop'}, 'Excel（.xlsx）・CSVを、ページのどこかにドラッグ＆ドロップ', h('div',{style:'margin-top:8px'}, h('button',{class:'btn', onclick:()=>fileIn.click()},'ファイルを選ぶ'), fileIn)),
+      h('div',{class:'row', style:'margin-top:10px'},
+        h('button',{class:'btn small', onclick:()=>{ downloadBlob('チャットボット設計シート.xlsx', makeXlsx(designSheets(null))); }},'⬇ 設計シートのひな形'),
+        h('button',{class:'btn small', onclick:()=>{ downloadBlob(`${safeName(b.name)}_設計シート.xlsx`, makeXlsx(designSheets(b))); toast('書き出しました'); }},'⬇ このボットをExcelに書き出す')),
+      h('p',{class:'hint', style:'margin-top:8px'},'🔒 表の中身はこのページの中だけで扱い、保存しません（ページを閉じると消えます）。記録するのは、ファイル名・シート名・列の名前・件数だけです。')),
+    TABLE?tablePanel(b):null
+  ];
+}
+async function loadIntoBot(fl){ try{ TABLE=await loadTable(fl); TABLE.si=0; const faq=TABLE.sheets.findIndex(s=>s.name==='FAQ'); if(isDesign(TABLE)&&faq>=0) TABLE.si=faq; else { const i=TABLE.sheets.findIndex(s=>tableInfo(s).data.length); if(i>=0) TABLE.si=i; } render(); setTimeout(()=>{ const p=document.getElementById('tablepanel'); if(p) p.scrollIntoView({behavior:'smooth', block:'start'}); },50); }catch(err){ ask(`${fl.name}：${err.message}`,{noCancel:true}); } }
+function tablePanel(b){
+  const T=TABLE; const si=Math.min(T.si||0, T.sheets.length-1); const sheet=T.sheets[si]; const info=tableInfo(sheet);
+  T.cols=T.cols&&T.cols.si===si?T.cols:{si, q:info.guess('q'), a:info.guess('a'), c:info.guess('c'), s:info.guess('s'), d:info.guess('d')};
+  const C=T.cols; const design=isDesign(T);
+  const colSel=(k,label)=>h('label',{class:'field', style:'margin:0'}, h('span',{},label), h('select',{onchange:e=>{ C[k]=Number(e.target.value); render(); }}, h('option',{value:'-1'},'（なし）'), ...info.header.map((x,i)=>h('option',{value:String(i), selected:C[k]===i}, x))));
+  const qa=quality(info, C);
+  const icon={ok:'✓',warn:'⚠',info:'ℹ'};
+  const terms=ui(b.id,'designopt',()=>({terms:true}));
+  return h('section',{class:'card', id:'tablepanel'},
+    h('div',{class:'cardhead'}, h('h3',{},`読み込んだファイル：${T.name}`), h('button',{class:'btn small ghost', onclick:()=>{ TABLE=null; render(); toast('読み込んだ内容を消しました'); }},'✕ 閉じる（内容を消す）')),
+    design?h('div',{class:'okbox'}, h('b',{},'このファイルは設計シートです。'), ' 設定シートの内容で、このボットの設定を置き換えられます。',
+      h('label',{class:'row', style:'margin:6px 0'}, h('input',{type:'checkbox', checked:terms.terms, onchange:e=>{ terms.terms=e.target.checked; }}), '「用語」シートを「知っておくこと」に入れる'),
+      h('button',{class:'btn primary small', onclick:async()=>{
+        if(!await ask('今の設定を、Excelの「設定」シートの内容で置き換えます。\n（置き換える前の版は「履歴」から戻せます）',{ok:'置き換える'})) return;
+        const d=readDesign(T,{terms:terms.terms});
+        if(d.name) b.name=d.name; if(d.desc) b.desc=d.desc; if(d.target) b.target=d.target;
+        b.sec=d.sec; b.sec.know=dedupe([...b.sec.know, ...d.know]);
+        const keep=b.sources.filter(s=>s.kind==='excel'&&s.qCol); b.sources=[...d.sources.filter(s=>!keep.some(k=>k.name===s.name)), ...keep];
+        if(d.tests.length){ const old=new Map(b.tests.map(t=>[normTx(t.q),t])); b.tests=d.tests.map(t=>{ const o=old.get(normTx(t.q)); return {id:o?o.id:uid(), q:t.q, e:t.e, marks:o?o.marks:{}}; }); }
+        commit(b,'Excelの設計シートで設定を置き換え'); render(); toast(`置き換えました（第${b.version}版）`);
+      }},'設計シートで設定を置き換える')):null,
+    T.sheets.length>1?h('div',{class:'field'}, h('span',{},'点検するシート'), pills(T.sheets.map((s,i)=>[String(i), s.name]), String(si), v=>{ T.si=Number(v); render(); })):null,
+    h('div',{class:'row', style:'gap:10px;align-items:flex-end;margin-bottom:10px'}, colSel('q','質問の列'), colSel('a','答えの列'), colSel('c','問い合わせ先の列'), colSel('s','出典の列'), colSel('d','更新日の列')),
+    h('ul',{class:'qlist'}, ...qa.map(r=>h('li',{style:r.lv==='warn'?'color:var(--warn)':r.lv==='ok'?'color:var(--good)':''}, `${icon[r.lv]} ${r.t}`))),
+    info.data.length?h('details',{}, h('summary',{class:'hint', style:'cursor:pointer'},'先頭の5件を見る'),
+      h('div',{style:'overflow:auto'}, h('table',{class:'t'}, h('tr',{}, ...info.header.map(x=>h('th',{},x))), ...info.data.slice(0,5).map(r=>h('tr',{}, ...info.header.map((_,i)=>h('td',{}, String(fmtCell(r[i]||'', i===C.d)).slice(0,120)))))))):null,
+    h('div',{class:'row', style:'margin-top:12px'},
+      h('button',{class:'btn primary', disabled:!info.data.length?true:null, onclick:()=>{
+        const src={id:uid(), kind:'excel', name:T.name, note:'', sheet:sheet.name, rows:info.data.length, qCol:C.q>=0?info.header[C.q]:'', aCol:C.a>=0?info.header[C.a]:'', cCol:C.c>=0?info.header[C.c]:'', cols:info.header.slice(0,30)};
+        const i=b.sources.findIndex(s=>s.name===src.name && s.sheet===src.sheet);
+        if(i>=0){ src.id=b.sources[i].id; src.note=b.sources[i].note; b.sources[i]=src; } else b.sources.push(src);
+        commit(b,`表「${T.name}（${sheet.name}）」を資料に登録`); render(); toast('資料に登録しました。右側の指示に、表の使い方が入りました');
+      }},'この表を資料として登録'),
+      h('button',{class:'btn', disabled:C.q<0?true:null, onclick:()=>{ const qs=info.data.map(r=>r[C.q]).filter(Boolean).slice(0,3); let n=0; for(const x of qs) if(!b.sec.starters.includes(x)){ b.sec.starters.push(x); n++; } if(!n){ toast('追加できる質問がありません'); return; } commit(b,`表から質問例を${n}件追加`); render(); toast(`質問例に${n}件追加しました`); }},'先頭3件を質問例に追加'),
+      h('button',{class:'btn', disabled:C.q<0||C.a<0?true:null, onclick:()=>{ download(`${safeName(T.name.replace(/\.[^.]+$/,''))}_${safeName(sheet.name)}.md`, faqMarkdown(T,sheet,info,C), 'text/markdown;charset=utf-8'); toast('ダウンロードしました'); }},'⬇ AIが読みやすい形（.md）で保存')),
+    h('p',{class:'hint', style:'margin-top:8px'},'表が複雑な場合（結合セル・1行に複数の質問など）は、「AIが読みやすい形」で保存したファイルをナレッジに入れると、正しく読み取られやすくなることがあります。'));
+}
+
+/* NotebookLM */
+function tabNlm(b){
+  const nb=b.sources.find(s=>s.kind==='notebook');
+  const pre=`このノートブックの資料は、社内チャットボット「${b.name}」の知識として使う予定です。${b.sec.role[0]||''}`;
+  const P=[
+    ['食い違いを探す', `${pre}\nソースどうしで内容が食い違っているところ（数字・日付・手順・ルールなど）を探して、表にしてください。列は「項目」「ソース名と記載①」「ソース名と記載②」「どちらが新しそうか」にしてください。食い違いがなければ「なし」と答えてください。`],
+    ['古い情報を探す', `${pre}\n日付・年度・版数・部署名・担当者名など、古くなっている可能性がある記載を一覧にしてください。それぞれ、ソース名と、確認したほうがよい理由を書いてください。`],
+    ['想定問答を作る', `${pre}\nこのボットの利用者がよく聞きそうな質問を20個考えて、それぞれソースにもとづいて短く答えてください。答えには根拠のソース名を示し、ソースで答えられない質問には「ソースに記載なし」と書いてください。`],
+    ['抜けている情報を探す', `${pre}\n利用者が聞きそうなのに、ソースに答えが書かれていない質問を10個挙げてください。それぞれ、追加したほうがよい資料や情報の案も書いてください。`],
+    ['用語集を作る', `${pre}\nソースに出てくる社内用語・略語・専門用語と、その意味を一覧にしてください。意味がソースに書かれていない用語は「意味の記載なし」としてください。`]
+  ];
+  const exportPrompt=[`${pre}`,'ソースの内容をもとに、チャットボットの設定に入れる情報を整理してください。','','# ルール','- ソースに書かれている内容だけを書き、推測しない','- 個人名や個人の連絡先は書かない（部署名・窓口名は可）','- 「知っておくこと」は、利用者がよく必要とする事実を1行に1つ。多くても30行まで。最後に（ソース名）を添える','','# 出力形式（この形式だけを出力してください）','【知っておくこと】','- …','【回答例】','- Q：… ／ A：…（3つ）','【確認用の質問】','- 質問 ／ 期待する答えのポイント（5つ。ソースにない質問を1つ含める）'].join('\n');
+  const st=ui(b.id,'nlm',()=>({ans:'', parsed:null}));
+  const res=h('div',{});
+  const promptCard=([t,p])=>h('div',{class:'field-out'}, h('div',{class:'fh'}, h('b',{},t), h('span',{class:'grow'}), h('button',{class:'btn small', onclick:()=>copyText(p,'コピーしました。NotebookLMのチャットに貼り付けてください')},'コピー')), h('div',{class:'muted', style:'font-size:13px;white-space:pre-wrap'}, p.replace(pre+'\n','')));
+  const nlmInstr=buildInstr(b,'nlm');
+  const drawParsed=()=>{
+    const p=st.parsed; if(!p){ res.replaceChildren(); return; }
+    const items=[...['know','examples'].flatMap(k=>p.sec[k].map(t=>({k,t}))), ...p.tests.map(t=>({k:'tests', t:`${t.q} ／ ${t.e}`, test:t}))];
+    if(!items.length){ res.replaceChildren(h('p',{class:'warn'},'読み取れませんでした。【知っておくこと】などの見出しごと貼り付けてください。')); return; }
+    const sel=items.map(()=>true);
+    res.replaceChildren(h('div',{style:'margin-top:10px'}, h('b',{},`取り込む内容（${items.length}件）`),
+      ...items.map((x,i)=>h('label',{class:'prop'}, h('input',{type:'checkbox', checked:true, onchange:e=>{ sel[i]=e.target.checked; }}), h('span',{class:'tx'}, h('span',{class:'muted'}, secName(x.k)+'：'), x.t))),
+      h('p',{class:'note'},'取り込んだ内容は、このブラウザに保存され、CopilotやGemの指示文に入ります。社外秘の情報は取り込まず、資料のままナレッジに入れてください。'),
+      h('button',{class:'btn primary', onclick:()=>{ let n=0; items.forEach((x,i)=>{ if(!sel[i]) return; if(x.k==='tests'){ b.tests.push({id:uid(), q:x.test.q, e:x.test.e, marks:{}}); n++; } else if(!b.sec[x.k].includes(x.t)){ b.sec[x.k].push(x.t); n++; } }); if(!n){ toast('取り込む内容が選ばれていません'); return; } commit(b,`NotebookLMの内容を取り込み（${n}件）`); st.ans=''; st.parsed=null; render(); toast(`${n}件を取り込みました（第${b.version}版）`); }},'選んだ内容を取り込む')));
+  };
+  const ansTA=h('textarea',{rows:'6', placeholder:'NotebookLMの回答をここに貼り付け', oninput:e=>{ st.ans=e.target.value; }}); ansTA.value=st.ans;
+  setTimeout(drawParsed,0);
+  return h('section',{class:'card'},
+    h('h3',{style:'margin-bottom:10px'},'📚 NotebookLMで資料を精査して、ボットの知識にする'),
+    h('ol',{class:'steps-list'},
+      h('li',{}, h('b',{},'資料をNotebookLMのソースに入れる'),
+        h('ul',{class:'hint', style:'margin:6px 0;padding-left:18px'}, h('li',{},'最新版だけを入れる（古い版を混ぜると、食い違った答えの原因になります）'), h('li',{},'ファイル名で中身が分かるようにする（例：出張規程_2026年4月版.pdf）'), h('li',{},'個人情報が入っていないか確認する')),
+        h('div',{class:'row'}, h('span',{class:'hint', style:'margin:0'}, nb?`ノートブック：「${nb.name}」`:'ノートブックの名前を登録しておくと、指示文に入ります'),
+          h('button',{class:'btn small', onclick:async()=>{ const v=await askText('NotebookLMのノートブックの名前', nb?nb.name:'', {max:100}); if(v==null||!v.trim()) return; if(nb) nb.name=v.trim(); else b.sources.push({...guessSource(v.trim()), kind:'notebook', note:'精査済みの社内資料'}); commit(b,'ノートブックを登録'); render(); }}, nb?'変更':'登録'))),
+      h('li',{}, h('b',{},'精査用の質問をNotebookLMのチャットに貼る'), h('p',{class:'hint', style:'margin:4px 0'},'見つかった食い違いや古い情報は、元の資料を直してからソースを入れ替えるのがおすすめです。'), ...P.map(promptCard)),
+      h('li',{}, h('b',{},'NotebookLMのチャットの設定に貼る（NotebookLMの中で使う場合）'),
+        h('p',{class:'hint', style:'margin:4px 0'},'チャット欄の「設定（Configure）」で「カスタム」を選び、貼り付けます。10,000文字まで入ります（画面の表示名は変わることがあります）。'),
+        h('div',{class:'row'}, h('button',{class:'btn small', onclick:()=>copyText(nlmInstr,'コピーしました')},'チャットの設定をコピー'), h('span',{class:'badge'+(clen(nlmInstr)>10000?' bad':'')}, `${clen(nlmInstr).toLocaleString()} / 10,000字`))),
+      h('li',{}, h('b',{},'ボットにつなぐ'),
+        h('div',{class:'note'}, h('b',{},'Gemの場合：'), 'Gemの編集画面の「知識」から、このノートブックを追加できます（Googleのプランや管理者の設定によっては表示されません）。ノートブックの資料を更新すると、Gemからも新しい内容を参照できます。'),
+        h('div',{class:'note'}, h('b',{},'Copilotやその他のAIの場合：'), '次の指示文をNotebookLMに貼り、返ってきた回答を下に貼り付けると、「知っておくこと」「回答例」「確認用の質問」に取り込めます。資料そのものは、整えた版をSharePointなどに置いてナレッジに追加してください。'),
+        promptCard(['ボットの知識に整理してもらう', exportPrompt]),
+        h('div',{style:'margin-top:8px'}, ansTA),
+        h('button',{class:'btn primary', style:'margin-top:6px', onclick:()=>{ if(!ansTA.value.trim()){ toast('NotebookLMの回答を貼り付けてください'); return; } st.parsed=parseCanonical(ansTA.value); drawParsed(); }},'回答を読み取る'),
+        res)));
+}
+
+/* 確認テスト */
+function tabTest(b){
+  const v=String(b.version);
+  const f=ui(b.id,'testform',()=>({q:'', e:''}));
+  const cnt={o:0,x:0,n:0}; b.tests.forEach(t=>{ const m=t.marks[v]; if(m==='o') cnt.o++; else if(m==='x') cnt.x++; else cnt.n++; });
+  const lastMark=t=>{ const ks=Object.keys(t.marks).map(Number).filter(k=>k<b.version).sort((a,c)=>c-a); return ks.length?`第${ks[0]}版：${t.marks[ks[0]]==='o'?'○':'×'}`:''; };
+  const setMark=(t,m)=>{ if(t.marks[v]===m) delete t.marks[v]; else t.marks[v]=m; saveDB(); render(); };
+  return h('section',{class:'card'},
+    h('div',{class:'cardhead'}, h('h3',{},'✅ 確認テスト'), h('span',{class:'badge on'}, `第${b.version}版：○${cnt.o}　×${cnt.x}　未確認${cnt.n}`)),
+    h('p',{class:'hint'},'設定を変えたら、ボットにこの質問を投げて、期待どおりに答えるか確かめます。×の質問は「この質問で直す」から改善できます。'),
+    h('div',{class:'row', style:'margin-bottom:8px'}, h('button',{class:'btn small', disabled:!b.tests.length?true:null, onclick:()=>copyText(b.tests.map((t,i)=>`${i+1}. ${t.q}`).join('\n'),'質問をまとめてコピーしました')},'質問をまとめてコピー')),
+    b.tests.length?h('div',{style:'overflow:auto'}, h('table',{class:'t'},
+      h('tr',{}, h('th',{},'質問'), h('th',{},'期待する答えのポイント'), h('th',{style:'width:96px'},'結果'), h('th',{style:'width:40px'},'')),
+      ...b.tests.map((t,i)=>h('tr',{},
+        h('td',{}, t.q, h('div',{}, h('button',{class:'btn ghost small', onclick:()=>copyText(t.q)},'コピー'))),
+        h('td',{}, t.e||h('span',{class:'muted'},'—'), lastMark(t)?h('div',{class:'muted', style:'font-size:12px'}, '前回 '+lastMark(t)):null),
+        h('td',{}, h('div',{class:'row', style:'gap:4px;flex-wrap:nowrap'}, h('button',{class:'mark o', 'aria-pressed':String(t.marks[v]==='o'), 'aria-label':'期待どおり', onclick:()=>setMark(t,'o')},'○'), h('button',{class:'mark x', 'aria-pressed':String(t.marks[v]==='x'), 'aria-label':'期待どおりでない', onclick:()=>setMark(t,'x')},'×')),
+          t.marks[v]==='x'?h('button',{class:'btn small', style:'margin-top:4px', onclick:()=>{ const st=ui(b.id,'fix',()=>({conv:'', issues:[], want:'', prompt:'', map:[], ans:''})); st.conv=`利用者：${t.q}\nボット：（ボットの回答をここに貼り付け）`; st.want=t.e; st.prompt=''; st.ans=''; ui(b.id,'improveMode',()=>({m:'fix'})).m='fix'; VIEW.tab='grow'; render(); toast('ボットの回答を貼り付けてから、指示文を作ってください'); }},'この質問で直す'):null),
+        h('td',{}, h('button',{class:'btn ghost small danger', 'aria-label':'削除', onclick:()=>{ b.tests.splice(i,1); commit(b,'確認用の質問を削除'); render(); }},'✕')))))):h('p',{class:'hint'},'まだ確認用の質問がありません。'),
+    h('div',{class:'row', style:'margin-top:12px'},
+      h('input',{type:'text', placeholder:'質問（例：経費精算の締め日は？）', value:f.q, style:'flex:1 1 200px', oninput:e=>{ f.q=e.target.value; }}),
+      h('input',{type:'text', placeholder:'期待する答えのポイント', value:f.e, style:'flex:1 1 200px', oninput:e=>{ f.e=e.target.value; }}),
+      h('button',{class:'btn', onclick:()=>{ if(!f.q.trim()){ toast('質問を入れてください'); return; } b.tests.push({id:uid(), q:f.q.trim().slice(0,1000), e:f.e.trim().slice(0,1000), marks:{}}); f.q=''; f.e=''; commit(b,'確認用の質問を追加'); render(); }},'追加')),
+    h('p',{class:'note'},'おすすめ：「資料にある質問」「資料にない質問」「答えてはいけない質問」を少なくとも1つずつ入れておくと、設定を変えたときの思わぬ変化に気づけます。'));
+}
+
+/* 履歴 */
+function tabHist(b){
+  return h('section',{class:'card'},
+    h('h3',{style:'margin-bottom:6px'},'🕘 変更の履歴'),
+    h('p',{class:'hint'},`直近30版まで残ります。「この版に戻す」を押しても、今の版は履歴に残ります。`),
+    ...b.history.map(e=>h('div',{class:'hist'},
+      h('span',{class:'v'}, `第${e.v}版`),
+      h('div',{class:'tx'}, e.note, h('div',{class:'muted', style:'font-size:12px'}, fmtDate(e.at)),
+        e.v!==b.version?h('details',{}, h('summary',{class:'hint', style:'cursor:pointer;margin:2px 0'},'今の版との違い'), diffList(buildInstr(Object.assign({},b,e.snap),b.target), buildInstr(b,b.target))):null),
+      e.v===b.version?h('span',{class:'badge on'},'今の版'):h('button',{class:'btn small', onclick:async()=>{
+        if(!await ask(`第${e.v}版の設定に戻しますか？\n（今の第${b.version}版も履歴に残ります）`,{ok:'戻す'})) return;
+        const s=JSON.parse(JSON.stringify(e.snap)); b.name=s.name; b.desc=s.desc; b.sec=s.sec; b.sources=s.sources;
+        const old=new Map(b.tests.map(t=>[t.id,t])); b.tests=s.tests.map(t=>({...t, marks:(old.get(t.id)||{}).marks||{}}));
+        commit(b,`第${e.v}版に戻した`); render(); toast(`第${e.v}版に戻しました（第${b.version}版として保存）`);
+      }},'この版に戻す'))));
+}
+function diffList(a, b){
+  const d=diffLines(a,b);
+  if(!d.add.length && !d.del.length) return h('p',{class:'hint', style:'margin:4px 0'},'指示文の違いはありません');
+  return h('ul',{class:'diff'}, ...d.del.map(x=>h('li',{class:'del'},'− '+x)), ...d.add.map(x=>h('li',{class:'add'},'＋ '+x)));
+}
+
+/* 右側：AIに貼る設定文 */
+function outPanel(b){
+  const t=b.target;
+  const instr=buildInstr(b,t);
+  const ex=b.exported[t];
+  const onCopyInstr=()=>{ b.exported[t]={v:b.version, text:instr, at:Date.now()}; saveDB(); render(); };
+  let banner;
+  if(!ex) banner=h('div',{class:'note'},'下の欄をコピーして、AIの設定画面に貼り付けてください。「指示」をコピーすると、次に設定を変えたとき、どこが変わったかをここに表示します。');
+  else if(ex.text===instr) banner=h('div',{class:'okbox'},`✓ 最新の設定をコピー済みです（第${ex.v}版・${fmtDate(ex.at)}）`);
+  else { const d=diffLines(ex.text, instr); banner=h('div',{class:'warn'}, h('b',{},`第${ex.v}版をコピーしたあとに変更があります（＋${d.add.length}行 −${d.del.length}行）。`), '「指示」をコピーして貼り直してください。',
+    h('details',{}, h('summary',{style:'cursor:pointer;margin-top:4px'},'変わった行を見る'), diffList(ex.text, instr))); }
+  const field=(label, value, limit, opt={})=>{
+    const n=clen(value); const over=limit&&n>limit;
+    const el=opt.area?h('textarea',{class:'mono', rows:String(opt.rows||10), readonly:true}):h('input',{type:'text', readonly:true});
+    el.value=value;
+    return h('div',{class:'field-out'},
+      h('div',{class:'fh'}, h('b',{},label), h('span',{class:'badge'+(over?' bad':'')}, limit?`${n.toLocaleString()} / ${limit.toLocaleString()}字`:`${n.toLocaleString()}字`), h('span',{class:'grow'}),
+        h('button',{class:'btn small'+(opt.main?' primary':''), onclick:async()=>{ if(await copyText(value, `「${label}」をコピーしました`) && opt.onCopy) opt.onCopy(); }},'コピー')),
+      over?h('p',{class:'warn', style:'margin:0 0 6px'}, opt.overMsg||`上限（${limit.toLocaleString()}字）を超えています。短くしてください。`):null,
+      el);
+  };
+  const desc=b.desc||defaultDesc(b);
+  const kn=b.sources.length?h('ul',{style:'margin:4px 0 0;padding-left:20px;font-size:13.5px'}, ...b.sources.map(s=>h('li',{}, `${KIND(s.kind)}：${s.name}`))):h('p',{class:'hint', style:'margin:4px 0 0'},'資料は登録されていません（「資料・Excel」タブで追加できます）');
+  const body=[];
+  if(t==='copilot'){
+    body.push(h('p',{class:'hint'},'Microsoft 365 Copilot の「エージェント」→「新しいエージェント」→「構成（Configure）」タブで、各欄に貼り付けます（画面の表示名は変わることがあります）。'),
+      field('名前', b.name, 30, {overMsg:'Copilotのエージェント名は30文字までです。「✎ 名前・説明」から短くしてください。'}),
+      field('説明', desc, 1000, {area:true, rows:3}),
+      field('指示', instr, 8000, {area:true, rows:14, main:true, onCopy:onCopyInstr, overMsg:'Copilotの指示は8,000文字までです。回答例や重複した指示を減らすか、長い情報は資料（ナレッジ）に移してください。'}),
+      h('div',{class:'field-out'}, h('div',{class:'fh'}, h('b',{},'推奨プロンプト（スタータープロンプト）'), h('span',{class:'badge'}, `${b.sec.starters.length}件`)),
+        b.sec.starters.length?h('div',{class:'items'}, ...b.sec.starters.map(s=>{ const title=s.replace(/[？?。！!]$/,'').slice(0,20); return h('div',{class:'item'}, h('span',{class:'tx'}, h('b',{}, title), h('br'), h('span',{class:'muted'}, s)), h('button',{class:'btn ghost small', onclick:()=>copyText(title,'タイトルをコピーしました')},'タイトル'), h('button',{class:'btn ghost small', onclick:()=>copyText(s,'メッセージをコピーしました')},'メッセージ')); })):h('p',{class:'hint', style:'margin:0'},'「最初に表示する質問例」を追加すると、ここに出ます')),
+      h('div',{class:'field-out'}, h('b',{},'ナレッジ'), h('p',{class:'hint', style:'margin:4px 0'},'「ナレッジ」から、SharePoint・OneDrive のファイルやサイトを追加します。'), kn));
+  } else if(t==='gem'){
+    body.push(h('p',{class:'hint'},'Gemini の「Gem」→「新しいGem」（または編集）で、各欄に貼り付けます（画面の表示名は変わることがあります）。'),
+      field('名前', b.name, 0),
+      field('説明', desc, 0, {area:true, rows:3}),
+      field('指示（カスタム指示）', instr, 0, {area:true, rows:14, main:true, onCopy:onCopyInstr}),
+      h('div',{class:'field-out'}, h('b',{},'知識'), h('p',{class:'hint', style:'margin:4px 0'},'「知識」から資料のファイルを追加します。Googleドライブのファイルは、ドライブ側で更新すると最新の内容が使われます。NotebookLMのノートブックを追加できる場合もあります。追加できるファイルの数には上限があります。'), kn));
+  } else if(t==='nlm'){
+    body.push(h('p',{class:'hint'},'NotebookLM でノートブックを開き、チャット欄の「設定（Configure）」で「カスタム」を選んで貼り付けます（画面の表示名は変わることがあります）。'),
+      field('チャットの設定（カスタム）', instr, 10000, {area:true, rows:16, main:true, onCopy:onCopyInstr}),
+      h('div',{class:'field-out'}, h('b',{},'ソース'), h('p',{class:'hint', style:'margin:4px 0'},'資料はノートブックの「ソース」に追加します。'), kn));
+  } else {
+    body.push(h('p',{class:'hint'},'ChatGPT の GPTs、Claude のプロジェクトなど、AIの「指示」「カスタム指示」欄に貼り付けます。'),
+      field('名前', b.name, 0), field('説明', desc, 0, {area:true, rows:3}),
+      field('指示', instr, 0, {area:true, rows:16, main:true, onCopy:onCopyInstr}),
+      h('div',{class:'field-out'}, h('b',{},'資料'), kn));
+  }
+  return h('section',{class:'card'},
+    h('div',{class:'cardhead'}, h('h3',{},'📋 AIに貼る設定文'), h('span',{class:'badge'}, `第${b.version}版`)),
+    h('div',{class:'pills', style:'margin-bottom:10px'}, ...TARGETS.map(x=>h('button',{type:'button', class:'pill', 'aria-pressed':String(t===x.k), onclick:()=>{ b.target=x.k; saveDB(); render(); }}, x.n, h('small',{},x.sub)))),
+    banner, ...body,
+    h('div',{class:'row', style:'margin-top:10px'}, h('button',{class:'btn small', onclick:()=>download(`${safeName(b.name)}_第${b.version}版.txt`, `名前：${b.name}\n説明：${desc}\n\n${instr}\n`, 'text/plain;charset=utf-8')},'テキストで保存')),
+    h('p',{class:'hint', style:'margin-top:8px'},'社外のAIサービスで使う場合は、会社のAI利用ルールに従ってください。'));
+}
+
+/* ===== 設定・バックアップ ===== */
+function openSettings(){
+  const fileIn=h('input',{type:'file', hidden:true, accept:'.json,application/json', onchange:async e=>{ const f=e.target.files[0]; e.target.value=''; if(f) await importBackup(f); }});
+  modal(close=>[
+    h('h2',{},'⚙ 設定'),
+    h('h3',{style:'margin:12px 0 8px'},'伏せ字'), maskPanel(),
+    h('h3',{style:'margin:16px 0 8px'},'バックアップ'),
+    h('p',{class:'hint'},'ボットの設定は、このブラウザの中だけに保存されています。別のPCで使うときや、ブラウザのデータを消す前に書き出してください。'),
+    h('div',{class:'row'},
+      h('button',{class:'btn', onclick:()=>{ download(`chatbot-note_backup_${today()}.json`, JSON.stringify({app:'chatbot-note', format:1, exportedAt:new Date().toISOString(), bots:DB.bots},null,1), 'application/json'); toast('書き出しました'); }},'⬇ 書き出す（JSON）'),
+      h('button',{class:'btn', onclick:()=>fileIn.click()},'⬆ 読み込む'), fileIn),
+    h('p',{class:'hint', style:'margin-top:16px'},`チャットボット育成ノート v${VERSION}`),
+    h('div',{class:'row', style:'justify-content:flex-end'}, h('button',{class:'btn primary', onclick:()=>{ close(); render(); }},'閉じる'))
+  ], ()=>render());
+}
+async function importBackup(f){
+  let data; try{ if(f.size>20*1024*1024) throw new Error(); data=JSON.parse(decodeText(await f.arrayBuffer())); }catch(e){ ask('ファイルを読み込めませんでした（JSON形式ではありません）',{noCancel:true}); return; }
+  if(!data || data.app!=='chatbot-note' || !Array.isArray(data.bots)){ ask('チャットボット育成ノートのバックアップではありません',{noCancel:true}); return; }
+  const bots=data.bots.map(normalizeBot).filter(Boolean);
+  if(!bots.length){ ask('読み込めるボットがありませんでした',{noCancel:true}); return; }
+  const same=bots.filter(x=>getBot(x.id)).length;
+  if(!await ask(`${bots.length}件のボットを読み込みます。${same?`\nそのうち${same}件は同じボットがあるため、バックアップの内容で上書きします。`:''}`,{ok:'読み込む'})) return;
+  for(const x of bots){ const i=DB.bots.findIndex(y=>y.id===x.id); if(i>=0) DB.bots[i]=x; else DB.bots.push(x); }
+  saveDB(); document.getElementById('modal-root').replaceChildren(); go('home'); toast(`${bots.length}件を読み込みました`);
+}
+
+/* ===== 起動 ===== */
+document.getElementById('logo').addEventListener('click',()=>go('home'));
+document.getElementById('btn-settings').addEventListener('click',openSettings);
+setupDrop(fs=>{
+  const f=fs[0];
+  if(VIEW.name==='excel') handleNewTable(f);
+  else if(VIEW.name==='bot' && getBot(VIEW.id)){ if(VIEW.tab!=='source'){ VIEW.tab='source'; } loadIntoBot(f); }
+  else toast('Excelは「Excelで作る」か、ボットの「資料・Excel」タブで読み込めます');
+});
+const foot=document.getElementById('foot');
+foot.append(`チャットボット育成ノート v${VERSION}　外部通信なし・設定はこのブラウザの中だけに保存されます`, h('br'), 'Microsoft・Copilot・Gemini・NotebookLM・ChatGPT・Claude は各社の商標です。本ツールは各社と関係のない個人の作品です。');
+if(PROMO.url && /^https:\/\//.test(PROMO.url)) foot.append('　', h('a',{href:PROMO.url, target:'_blank', rel:'noopener noreferrer'}, PROMO.label));
+render();
+})();
+</script>
+</body>
+</html>
