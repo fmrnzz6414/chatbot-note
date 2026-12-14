@@ -60,8 +60,8 @@ https://fmrnzz6414.github.io/chatbot-note/
 
 ## 関連リンク
 
-- 資料づくり指示メーカー（prompt-docs）
-- スライド指示メーカー（prompt-slides）
+- 作品一覧（Notion）：https://unmarred-tailor-a76.notion.site/41e82b7a5046815d92c5caa2932b3dae?p=43382b7a50468119a115f1709e3e6778&pm=s
+- 高機能版：準備中
 
 ## 利用条件
 
@@ -69,6 +69,6 @@ https://fmrnzz6414.github.io/chatbot-note/
 
 Microsoft・Copilot・Gemini・NotebookLM・ChatGPT・Claude は各社の商標です。本ツールは各社と関係のない個人の作品です。
 
-## 作者
+---
 
-fmrnzz6414
+作者：fmrnzz6414 ／ ご意見・不具合報告は [Issues](../../issues) からどうぞ
