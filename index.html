@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- セキュリティ設定：外部との通信・外部ファイルの読み込みをすべて禁止しています（AIにも直接は送りません） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>チャットボット育成ノート</title>
+<!-- アイコン：パソコンのタブは埋め込み画像、スマホのホーム画面は同じフォルダの画像（icon-180.png・icon-192.png） -->
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
 :root{
   --bg:#f5f6f8;--card:#fff;--text:#1d2330;--muted:#667085;--line:#e3e6eb;--head:#f0f2f5;
@@ -163,7 +167,7 @@ footer a{color:var(--accent)}
 (() => {
 'use strict';
 const PROMO = { url: '', label: '高機能版はこちら' };
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const KEY='chatbot-note:v1';
 const KEY_W='chatbot-note:wizard';
 const KIT='ai-prompt-kit:';   // 資料づくり指示メーカー・スライド指示メーカーと共通の伏せ字設定
